@@ -1,0 +1,33 @@
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm'),assert=require('node:assert/strict');
+const elements=new Map(),events={},frames=new Map();
+let now=0,frameId=0,persisted=null;
+function element(){return {value:'',textContent:'',innerHTML:'',hidden:true,disabled:false,handlers:{},attributes:{},classList:{add(){},remove(){},toggle(){}},addEventListener(n,f){this.handlers[n]=f},setAttribute(k,v){this.attributes[k]=v},focus(){},scrollIntoView(){}}}
+const get=s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s)};
+const context={console,Math,Number,String,Array,Object,Date,data:{},performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++frameId,f);return frameId},cancelAnimationFrame:id=>frames.delete(id),mutate:fn=>{fn(context.data);persisted=JSON.stringify(context.data);return true},document:{hidden:false,querySelector:get,querySelectorAll:()=>[],addEventListener:(n,f)=>events[n]=f},window:{addEventListener:(n,f)=>events[n]=f}};
+vm.createContext(context);vm.runInContext(readFileSync('metronome.js','utf8'),context);
+const run=s=>vm.runInContext(s,context);
+assert.equal(run('MetroTiming.step(0,60,1)'),0);
+assert.equal(run('MetroTiming.step(999,60,1)'),0);
+assert.equal(run('MetroTiming.step(1000,60,1)'),1);
+assert.equal(run('MetroTiming.step(60000,120,4)'),480);
+assert.equal(run('MetroTiming.position(12,4,3).beat'),0);
+assert.equal(run('MetroTiming.position(11,4,3).sub'),2);
+assert.equal(run('MetroTiming.tapBpm([0,500,1000,1500])'),120);
+assert.equal(run('MetroTiming.tapBpm([0])'),null);
+get('#metro-toggle').handlers.click();
+assert.equal(get('#metro-panel').hidden,false);
+get('#metro-bpm').value='120';get('#metro-beats').value='3';get('#metro-subdivision').value='2';
+get('#metro-start').handlers.click();
+assert.equal(get('#metro-start').textContent,'정지');
+assert.equal(JSON.parse(persisted).metronome.bpm,120);
+now=60000;Array.from(frames.values()).pop()(now);
+assert.equal(get('#metro-time').textContent,'01:00');
+context.document.hidden=true;events.visibilitychange();
+assert.equal(get('#metro-start').textContent,'시작');
+assert.equal(get('#metro-start').attributes['aria-pressed'],'false');
+get('#metro-bpm').value='999';get('#metro-start').handlers.click();
+assert.equal(get('#metro-start').textContent,'시작','out of range BPM must not start');
+assert.equal(JSON.parse(persisted).metronome.bpm,120);
+console.log('Visual metronome checks passed: timing, subdivisions, tap tempo, start/stop, persistence, invalid BPM, background stop.');
+

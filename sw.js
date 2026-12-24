@@ -1,5 +1,5 @@
-const CACHE='musiclab-shell-0.3.0';
-const FILES=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='musiclab-shell-0.4.0';
+const FILES=['./','./index.html','./styles.css','./app.js','./metronome.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('musiclab-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')self.skipWaiting()});

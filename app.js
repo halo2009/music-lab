@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.3.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.4.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -10,7 +10,7 @@ function valid(d){
  const unique=xs=>new Set(xs).size===xs.length;
  const date=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const dt=new Date(s+'T12:00:00Z');return !Number.isNaN(dt.valueOf())&&dt.toISOString().slice(0,10)===s};
  const id=s=>text(s,100)&&/^[a-zA-Z0-9_-]+$/.test(s);
- return !!(d&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&['1234','1243','1432'].includes(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
+ return !!(d&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&['1234','1243','1432'].includes(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
 }
 let knownRaw=null;
 try{knownRaw=localStorage.getItem(KEY);if(knownRaw){const parsed=JSON.parse(knownRaw);if(!valid(parsed))throw Error('invalid');data=parsed}}catch(e){storageOK=false;loadError=true}
