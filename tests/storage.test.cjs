@@ -88,5 +88,9 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  const favoriteReload=setup(dictionary.disk.get('musiclab.data'));assert.equal(favoriteReload.run("data.favoriteChords[0]"),'Am7');
  assert.equal(dictionary.run("valid({...data,favoriteChords:['<script>']})"),false);
  assert.equal(dictionary.run("chordDictionary().includes('undefined')"),false);
+
+ await dictionary.events.click({target:{closest(){return {id:'chord-to-practice',dataset:{},hasAttribute(){return false}}}}});
+ assert.equal(dictionary.run("$('#task-detail').value.includes('\\n')"),true,'practice template uses a real newline');
+ assert.equal(dictionary.run("$('#task-category').value"),'guitar');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
