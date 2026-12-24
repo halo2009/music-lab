@@ -1,4 +1,4 @@
-const RELEASE='0.4.1',CACHE='musiclab-shell-'+RELEASE;
+const RELEASE='0.4.2',CACHE='musiclab-shell-'+RELEASE;
 const FILES=['./','./index.html','./styles.css','./app.js','./metronome.js','./manifest.webmanifest','./icon.svg'];
 async function installShell(){
  const responses=await Promise.all(FILES.map(async path=>{

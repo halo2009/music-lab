@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.4.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.4.2',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -101,7 +101,7 @@ async function applyUpdate(){
   if(v.version===VERSION&&!updateRegistration?.waiting){notify('최신 버전이에요.');return}
   const waiting=updateRegistration?await waitForUpdate(updateRegistration):null;
   if(!waiting&&updateRegistration){notify('업데이트 파일을 준비 중이에요. 잠시 후 다시 확인해 주세요.');return}
-  if(!confirm('새 버전을 적용할까요? 저장하지 않은 입력은 사라져요.'))return;
+  if(noteDirty()||(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true')){notify('작성 중인 내용을 먼저 저장하거나 취소해 주세요. 저장 후 업데이트를 적용할 수 있어요.');return}
   if(waiting)waiting.postMessage({type:'ACTIVATE_UPDATE'});else location.reload();
  }catch{notify('업데이트를 준비하지 못했어요. 기존 버전과 기록은 유지돼요. 잠시 후 다시 확인해 주세요.')}
  finally{if(button){button.disabled=false;button.textContent='업데이트 확인'}}

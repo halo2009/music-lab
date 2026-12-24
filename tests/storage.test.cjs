@@ -52,5 +52,7 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(blocked.run("$('#task-error').hidden"),false);
  const legacy=setup(old);assert.equal(legacy.run("scopedTasks('general').length"),1,'uncategorized legacy tasks stay available');
  assert.equal(legacy.run("valid({...data,tasks:[{...data.tasks[0],category:'unknown'}]})"),false);
+
+ const update=setup();let activated=0;update.c.fetch=async()=>({ok:true,json:async()=>({version:'next'})});update.c.confirm=()=>{throw Error('Update must not show native confirmation')};update.c.testReg={update:async()=>{},waiting:{postMessage(){activated++}}};update.run('updateRegistration=testReg');await update.run('applyUpdate()');assert.equal(activated,1,'ready update applies without confirmation');update.run("draftNote.text='unsaved'");await update.run('applyUpdate()');assert.equal(activated,1,'unsaved input blocks update');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
