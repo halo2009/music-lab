@@ -8,7 +8,7 @@ function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
  const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
@@ -77,5 +77,16 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(custom.run('data.pattern'),'1324');
  assert.equal(custom.run("data.guitarSettings.patterns.includes('1324')"),true);
  console.log('Chromatic checks passed: pattern input, fret route, per-pattern/subdivision best, reload, rejected ranges.');
+
+ const dictionary=setup();dictionary.run("guitarTab='chords';chordQuery='CM7'");
+ assert.equal(dictionary.run("filteredChords().some(c=>c.id==='Cmaj7')"),true);
+ assert.equal(dictionary.run("filteredChords().some(c=>c.id==='Cm7')"),false);
+ dictionary.run("chordQuery='Cm7'");assert.equal(dictionary.run("filteredChords().some(c=>c.id==='Cm7')"),true);
+ dictionary.run("chordQuery='';chordRoot='D'");assert.equal(dictionary.run("filteredChords().every(c=>c.root==='D')"),true);
+ dictionary.run("selectedChord='Am7';mutate(d=>{d.favoriteChords=['Am7']});chordFavoritesOnly=true;chordRoot='all'");
+ assert.equal(dictionary.run("filteredChords().map(c=>c.id).join(',')"),'Am7');
+ const favoriteReload=setup(dictionary.disk.get('musiclab.data'));assert.equal(favoriteReload.run("data.favoriteChords[0]"),'Am7');
+ assert.equal(dictionary.run("valid({...data,favoriteChords:['<script>']})"),false);
+ assert.equal(dictionary.run("chordDictionary().includes('undefined')"),false);
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
