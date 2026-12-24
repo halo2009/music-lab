@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.9.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.10.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -7,7 +7,7 @@ const emptyData=()=>({schemaVersion:1,tasks:[],notes:[],checks:{},bpm:80,pattern
 let data=emptyData(),storageOK=true,loadError=false;
 function validPattern(value){return typeof value==='string'&&/^[1-4]{4}$/.test(value)&&new Set(value).size===4}
 function validGuitarSettings(g){return g&&Number.isInteger(g.startFret)&&Number.isInteger(g.endFret)&&g.startFret>=1&&g.endFret<=21&&g.startFret<=g.endFret&&['up','down','round'].includes(g.direction)&&[1,2,3,4].includes(g.subdivision)&&Array.isArray(g.patterns)&&g.patterns.length<=24&&new Set(g.patterns).size===g.patterns.length&&g.patterns.every(validPattern)}
-function guitarSettings(){return data.guitarSettings||{startFret:1,endFret:12,direction:'round',subdivision:1,patterns:['1234','1243','1432']}}
+function guitarSettings(){return {...(data.guitarSettings||{subdivision:1,patterns:['1234','1243','1432']}),startFret:1,endFret:12,direction:'round'}}
 function fretRoute(g){const up=Array.from({length:g.endFret-g.startFret+1},(_,i)=>g.startFret+i);return g.direction==='down'?up.reverse():g.direction==='round'?[...up,...up.slice(0,-1).reverse()]:up}
 function valid(d){
  const text=(s,max)=>typeof s==='string'&&s.length<=max;
@@ -85,9 +85,33 @@ function fretboardSelection(){
 function fretOptions(name,s){
  return name==='root'?Array.from({length:12},(_,pc)=>[String(pc),displayNote(FretboardTheory.rootName(pc,s.scale))]):name==='scale'?Object.entries(FretboardTheory.scales).map(([id,v])=>[id,v.label]):name==='display'?[['notes','음 이름'],['degrees','도수']]:name==='range'?Object.entries(FretboardTheory.ranges).map(([id,v])=>[id,v.label]):[];
 }
+const BPM_OPTIONS=Array.from({length:211},(_,i)=>[String(i+30),String(i+30)]);
+function wheelOptions(name){
+ if(name.endsWith('-bpm'))return BPM_OPTIONS;
+ if(name==='metro-beats')return [['2','2/4'],['3','3/4'],['4','4/4']];
+ if(name==='metro-subdivision'||name==='guitar-subdivision')return [['1','1개 · 4분'],['2','2개 · 8분'],['3','3개 · 셋잇단'],['4','4개 · 16분']];
+ if(name==='guitar-pattern')return [...new Set([...guitarSettings().patterns,data.pattern])].map(p=>[p,p]);
+ return fretOptions(name,fretboardSettings());
+}
+function wheelValue(name){
+ if(name.startsWith('metro-'))return (data.metronome||{bpm:80,beats:4,subdivision:1})[name.slice(6)];
+ if(name==='guitar-bpm')return data.bpm;
+ if(name==='guitar-pattern')return data.pattern;
+ if(name==='guitar-subdivision')return guitarSettings().subdivision;
+ return fretboardSettings()[name];
+}
+function applyWheelSetting(name,value){
+ if(name.startsWith('metro-')){const detail={field:name.slice(6),value:Number(value),accepted:false};document.dispatchEvent(new CustomEvent('musiclab:metrosetting',{detail}));return detail.accepted}
+ if(name.startsWith('guitar-')){
+  if(!wheelOptions(name).some(([id])=>id===String(value)))return false;
+  if(!mutate(d=>{d.guitarSettings=guitarSettings();if(name==='guitar-bpm')d.bpm=Number(value);else if(name==='guitar-pattern')d.pattern=value;else if(name==='guitar-subdivision')d.guitarSettings.subdivision=Number(value)}))return false;
+  render();document.querySelector('[data-fret-wheel="'+name+'"]')?.focus({preventScroll:true});return true;
+ }
+ return changeFretSetting(name,value);
+}
 function fretChoice(name,label,options,value){
- const index=Math.max(0,options.findIndex(([id])=>id===value)),selected=options[index][1];
- return '<div class="compact-choice wheel-control" role="spinbutton" tabindex="0" data-fret-wheel="'+name+'" aria-label="'+label+'" aria-valuemin="1" aria-valuemax="'+options.length+'" aria-valuenow="'+(index+1)+'" aria-valuetext="'+selected+'" aria-describedby="fret-wheel-help"><span>'+label+'</span><small class="wheel-neighbor before" data-wheel-before>'+((options[index-1]||[])[1]||'처음')+'</small><b data-wheel-value>'+selected+'</b><small class="wheel-neighbor after" data-wheel-after>'+((options[index+1]||[])[1]||'마지막')+'</small><i aria-hidden="true">↕</i></div>';
+ const index=Math.max(0,options.findIndex(([id])=>id===value)),selected=options[index][1],numeric=name.endsWith('-bpm'),help=name.startsWith('metro-')?'metro-wheel-help':name.startsWith('guitar-')?'guitar-wheel-help':'fret-wheel-help';
+ return '<div class="compact-choice wheel-control '+(numeric?'wheel-tempo':'')+'" role="spinbutton" tabindex="0" data-fret-wheel="'+name+'" data-wheel-step="'+(numeric?6:28)+'" data-wheel-numeric="'+numeric+'" aria-label="'+label+'" aria-valuemin="'+(numeric?30:1)+'" aria-valuemax="'+(numeric?240:options.length)+'" aria-valuenow="'+(numeric?selected:index+1)+'" aria-valuetext="'+selected+'" aria-describedby="'+help+'"><span>'+label+'</span><small class="wheel-neighbor before" data-wheel-before>'+((options[index-1]||[])[1]||'처음')+'</small><b data-wheel-value>'+selected+'</b><small class="wheel-neighbor after" data-wheel-after>'+((options[index+1]||[])[1]||'마지막')+'</small><i aria-hidden="true">↕</i></div>';
 }
 function changeFretSetting(name,value){
  const current=fretboardSettings(),next={...current,[name]:name==='root'?Number(value):value};
@@ -116,14 +140,9 @@ function fretboardView(){
 function guitarPractice(){
  const g=guitarSettings(),patterns=[...new Set([...g.patterns,data.pattern])],best=data.guitarBests?.[data.pattern+':'+g.subdivision];
  const rhythm={1:'4분음표',2:'8분음표',3:'셋잇단음표',4:'16분음표'};
- return taskPanel('guitar')+'<div class="grid"><section class="panel"><span class="eyebrow blue">CHROMATIC PRACTICE</span><h2 style="margin-top:12px">크로매틱 연습</h2><p>패턴과 이동 범위를 정하고, 성공한 속도를 기록해요.</p><div class="big-number">'+data.bpm+' <span class="muted">BPM</span></div><form id="guitar-form" class="form"><label class="field">연습 속도<input type="number" name="bpm" min="30" max="240" required value="'+data.bpm+'"></label><div class="field-pair"><label class="field">운지 패턴<select name="pattern">'+patterns.map(p=>'<option '+(p===data.pattern?'selected':'')+'>'+p+'</option>').join('')+'</select></label><label class="field">한 박에 연주할 음<select name="subdivision">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(n===g.subdivision?'selected':'')+'>'+n+'개 · '+rhythm[n]+'</option>').join('')+'</select></label></div><div class="field-pair"><label class="field">시작 위치<input type="number" name="startFret" min="1" max="21" required value="'+g.startFret+'"></label><label class="field">끝 위치<input type="number" name="endFret" min="1" max="21" required value="'+g.endFret+'"></label></div><small class="muted">1번 손가락이 놓이는 프렛 기준이에요. 12프렛 위치에서는 12~15프렛을 사용해요.</small><label class="field">이동 방향<select name="direction">'+[['up','올라가기'],['down','내려가기'],['round','왕복']].map(([id,n])=>'<option value="'+id+'" '+(id===g.direction?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p id="guitar-error" role="alert" class="warning" hidden></p><button class="primary" type="submit">연습 설정 저장</button></form><div class="actions"><button type="button" id="save-best">이 설정으로 성공 기록</button><button type="button" id="guitar-metro">화면 메트로놈 열기</button></div><p>현재 패턴 '+data.pattern+' · 한 박 '+g.subdivision+'개 최고: <b>'+(best?best+' BPM':'아직 기록 없음')+'</b></p><small class="muted">기존 전체 최고 기록: '+(data.bestBpm===null?'없음':data.bestBpm+' BPM')+' · 패턴과 음 개수별 기록은 따로 관리해요.</small><p class="metro-disclaimer">현재 메트로놈은 화면 전용이에요. 클릭음은 아직 없어요.</p></section><div><section class="panel"><h2>패턴 추가</h2><p>1 검지 · 2 중지 · 3 약지 · 4 새끼손가락</p><form id="guitar-pattern-form" class="form"><label class="field">손가락 순서<input name="customPattern" type="text" inputmode="numeric" maxlength="12" placeholder="예: 1324" required></label><small class="muted">1~4를 한 번씩 사용한 네 자리 순서를 적어주세요.</small><p id="pattern-error" role="alert" class="warning" hidden></p><button type="submit">패턴 추가하고 선택</button></form></section><section class="panel"><h2>저장된 연습 미리보기</h2><p>손가락 순서</p><div class="finger-pattern">'+data.pattern.split('').map(n=>'<span>'+n+'</span>').join('')+'</div><p>'+g.startFret+'~'+g.endFret+'프렛 위치 · '+({up:'올라가기',down:'내려가기',round:'왕복'}[g.direction])+' · '+rhythm[g.subdivision]+'</p><div class="fret-route" aria-label="이동 위치">'+fretRoute(g).map(n=>'<span>'+n+'</span>').join('<i aria-hidden="true">→</i>')+'</div><p class="muted">각 위치에서 정한 줄을 연습한 다음 다음 위치로 이동하세요. 시작·끝 위치가 같으면 그 자리에서 연습해요.</p></section><section class="panel"><h2>기타 도구</h2><div class="actions"><button type="button" data-guitar-tab="chords">코드 사전 열기 →</button><button type="button" data-guitar-tab="fretboard">지판·스케일 열기 →</button></div>'+['기타 초견'].map(n=>'<div class="list-row"><span>'+n+'</span><span class="badge">준비 중</span></div>').join('')+'</section></div></div>';
+ return taskPanel('guitar')+'<div class="grid"><section class="panel"><span class="eyebrow blue">CHROMATIC PRACTICE</span><h2 style="margin-top:12px">크로매틱 연습</h2><p>패턴과 속도를 정하고, 성공한 속도를 기록해요.</p><div class="guitar-wheel-settings">'+fretChoice('guitar-bpm','속도 BPM',wheelOptions('guitar-bpm'),String(data.bpm))+fretChoice('guitar-pattern','운지 패턴',wheelOptions('guitar-pattern'),data.pattern)+fretChoice('guitar-subdivision','한 박에 연주할 음',wheelOptions('guitar-subdivision'),String(g.subdivision))+'</div><p id="guitar-wheel-help" class="wheel-help" role="status">꾹 누른 뒤 위아래로 끌기 · 클릭 후 휠 · 방향키로 변경</p><p class="muted">1~12프렛 왕복 · 설정은 자동 저장돼요.</p><div class="actions"><button type="button" id="save-best">이 설정으로 성공 기록</button><button type="button" id="guitar-metro">화면 메트로놈 열기</button></div><p>현재 패턴 '+data.pattern+' · 한 박 '+g.subdivision+'개 최고: <b>'+(best?best+' BPM':'아직 기록 없음')+'</b></p><small class="muted">기존 전체 최고 기록: '+(data.bestBpm===null?'없음':data.bestBpm+' BPM')+' · 패턴과 음 개수별 기록은 따로 관리해요.</small><p class="metro-disclaimer">현재 메트로놈은 화면 전용이에요. 클릭음은 아직 없어요.</p></section><div><section class="panel"><h2>패턴 추가</h2><p>1 검지 · 2 중지 · 3 약지 · 4 새끼손가락</p><form id="guitar-pattern-form" class="form"><label class="field">손가락 순서<input name="customPattern" type="text" inputmode="numeric" maxlength="12" placeholder="예: 1324" required></label><small class="muted">1~4를 한 번씩 사용한 네 자리 순서를 적어주세요.</small><p id="pattern-error" role="alert" class="warning" hidden></p><button type="submit">패턴 추가하고 선택</button></form></section><section class="panel"><h2>저장된 연습 미리보기</h2><p>손가락 순서</p><div class="finger-pattern">'+data.pattern.split('').map(n=>'<span>'+n+'</span>').join('')+'</div><p>'+rhythm[g.subdivision]+' · 한 박에 '+g.subdivision+'개 음</p></section><section class="panel"><h2>기타 도구</h2><div class="actions"><button type="button" data-guitar-tab="chords">코드 사전 열기 →</button><button type="button" data-guitar-tab="fretboard">지판·스케일 열기 →</button></div>'+['기타 초견'].map(n=>'<div class="list-row"><span>'+n+'</span><span class="badge">준비 중</span></div>').join('')+'</section></div></div>';
 }
-function readGuitarForm(){
- const form=$('#guitar-form');if(!form.reportValidity())return null;
- const fields=new FormData(form),g={...guitarSettings(),startFret:Number(fields.get('startFret')),endFret:Number(fields.get('endFret')),direction:String(fields.get('direction')),subdivision:Number(fields.get('subdivision'))},bpm=Number(fields.get('bpm')),pattern=String(fields.get('pattern'));
- if(!validGuitarSettings(g)||!Number.isInteger(bpm)||bpm<30||bpm>240||!validPattern(pattern)){const error=$('#guitar-error');error.textContent='시작 위치'+'는 끝 위치보다 클 수 없어요. 프렛은 1~21, BPM은 30~240으로 설정해 주세요.';error.hidden=false;return null}
- return {g,bpm,pattern};
-}
+function readGuitarForm(){const g=guitarSettings(),bpm=data.bpm,pattern=data.pattern;if(!validGuitarSettings(g)||!Number.isInteger(bpm)||bpm<30||bpm>240||!validPattern(pattern))return null;return {g,bpm,pattern}}
 function saveGuitar(best=false){
  const selected=readGuitarForm();if(!selected)return false;
  const {g,bpm,pattern}=selected;
