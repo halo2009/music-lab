@@ -7,7 +7,7 @@ new vm.Script(source);new vm.Script(readFileSync('sw.js','utf8'));
 function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
- const c={Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
+ const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
  vm.createContext(c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
@@ -54,5 +54,28 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(legacy.run("valid({...data,tasks:[{...data.tasks[0],category:'unknown'}]})"),false);
 
  const update=setup();let activated=0;update.c.fetch=async()=>({ok:true,json:async()=>({version:'next'})});update.c.confirm=()=>{throw Error('Update must not show native confirmation')};update.c.testReg={update:async()=>{},waiting:{postMessage(){activated++}}};update.run('updateRegistration=testReg');await update.run('applyUpdate()');assert.equal(activated,1,'ready update applies without confirmation');update.run("draftNote.text='unsaved'");await update.run('applyUpdate()');assert.equal(activated,1,'unsaved input blocks update');
+
+ const guitar=setup();
+ guitar.run("$('#guitar-form').fields={bpm:'90',pattern:'1324',subdivision:'2',startFret:'1',endFret:'12',direction:'round'};saveGuitar(true)");
+ assert.equal(guitar.run("data.guitarBests['1324:2']"),90);
+ assert.equal(guitar.run("fretRoute(guitarSettings()).join(',')"),'1,2,3,4,5,6,7,8,9,10,11,12,11,10,9,8,7,6,5,4,3,2,1');
+ guitar.run("$('#guitar-form').fields.bpm='70';saveGuitar(true)");
+ assert.equal(guitar.run("data.guitarBests['1324:2']"),90,'lower BPM cannot replace best');
+ guitar.run("$('#guitar-form').fields.subdivision='4';saveGuitar(true)");
+ assert.equal(guitar.run("data.guitarBests['1324:4']"),70,'separate beat subdivision record');
+ const guitarReload=setup(guitar.disk.get('musiclab.data'));
+ assert.equal(guitarReload.run("data.guitarBests['1324:2']"),90);
+ guitar.run("$('#guitar-form').fields.startFret='13';$('#guitar-form').fields.endFret='12'");
+ assert.equal(guitar.run('saveGuitar()'),false,'reversed fret range rejected');
+ assert.equal(guitar.run('data.guitarSettings.startFret'),1);
+ assert.equal(guitar.run("validPattern('1123')"),false);
+ assert.equal(guitar.run("validPattern('1324')"),true);
+ assert.equal(guitar.run("valid({...data,guitarBests:{'1324:9':90}})"),false);
+ assert.equal(guitar.run("fretRoute({startFret:3,endFret:3,direction:'round'}).join(',')"),'3');
+ const custom=setup();
+ custom.events.submit({target:{getAttribute(){return 'guitar-pattern-form'},fields:{customPattern:'1 3 2 4'}},preventDefault(){}});
+ assert.equal(custom.run('data.pattern'),'1324');
+ assert.equal(custom.run("data.guitarSettings.patterns.includes('1324')"),true);
+ console.log('Chromatic checks passed: pattern input, fret route, per-pattern/subdivision best, reload, rejected ranges.');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});

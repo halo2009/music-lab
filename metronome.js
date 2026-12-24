@@ -37,5 +37,9 @@ const MetroTiming=Object.freeze({
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop('화면을 떠나 정지했어요. 다시 시작해 주세요.')});
  window.addEventListener('pagehide',()=>stop());
  window.addEventListener('hashchange',()=>{if(!panel.hidden&&!playing)readSaved()});
+ document.addEventListener('musiclab:metronome',e=>{
+  stop();const m=e.detail;if(!m||!Number.isInteger(m.bpm)||m.bpm<30||m.bpm>240||![1,2,3,4].includes(m.subdivision))return;
+  bpm=m.bpm;beats=4;subdivision=m.subdivision;$('#metro-bpm').value=bpm;$('#metro-beats').value=beats;$('#metro-subdivision').value=subdivision;drawDots();persist();panel.hidden=false;toggle.setAttribute('aria-expanded','true');status.textContent='기타 연습 설정 적용 · 소리 없음';panel.scrollIntoView({behavior:'smooth',block:'start'});
+ });
  readSaved();
 })();
