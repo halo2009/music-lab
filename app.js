@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.4.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.4.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -82,16 +82,31 @@ function saveTask(){
 function resetNote(){draftNote={song:'',date:today(),text:''};editNoteId=null}
 function noteDirty(){return draftNote.song.trim()||draftNote.text.trim()}
 let updateRegistration=null;
+async function waitForUpdate(reg){
+ if(reg.waiting)return reg.waiting;
+ const worker=reg.installing;if(!worker)return null;
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('update timeout')),20000);
+  const check=()=>{if(worker.state==='installed'||worker.state==='activated'){clearTimeout(timer);resolve()}else if(worker.state==='redundant'){clearTimeout(timer);reject(Error('update failed'))}};
+  worker.addEventListener('statechange',check);check();
+ });
+ return reg.waiting;
+}
 async function applyUpdate(){
  if(!navigator.onLine){notify('인터넷 연결 후 다시 확인해 주세요.');return}
+ const button=$('#check-update');if(button){button.disabled=true;button.textContent='새 버전 확인 중…'}
  try{
   if(updateRegistration)await updateRegistration.update();
-  const r=await fetch('./version.json',{cache:'no-store'});if(!r.ok)throw Error();const v=await r.json();
+  const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();const v=await r.json();
   if(v.version===VERSION&&!updateRegistration?.waiting){notify('최신 버전이에요.');return}
+  const waiting=updateRegistration?await waitForUpdate(updateRegistration):null;
+  if(!waiting&&updateRegistration){notify('업데이트 파일을 준비 중이에요. 잠시 후 다시 확인해 주세요.');return}
   if(!confirm('새 버전을 적용할까요? 저장하지 않은 입력은 사라져요.'))return;
-  if(updateRegistration?.waiting){updateRegistration.waiting.postMessage({type:'ACTIVATE_UPDATE'})}else location.reload();
- }catch{notify('업데이트를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.')}
+  if(waiting)waiting.postMessage({type:'ACTIVATE_UPDATE'});else location.reload();
+ }catch{notify('업데이트를 준비하지 못했어요. 기존 버전과 기록은 유지돼요. 잠시 후 다시 확인해 주세요.')}
+ finally{if(button){button.disabled=false;button.textContent='업데이트 확인'}}
 }
+
 document.addEventListener('input',e=>{
  if(e.target.closest('#task-form'))$('#task-form').dataset.dirty='true';
  if(e.target.closest('#note-form')){const f=new FormData($('#note-form'));draftNote={song:String(f.get('song')),date:String(f.get('date')),text:String(f.get('text'))}}

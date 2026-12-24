@@ -25,6 +25,7 @@ jobs:
           node --check metronome.js
           node tests/storage.test.cjs
           node tests/metronome.test.cjs
+          node tests/update.test.cjs
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest')); JSON.parse(require('fs').readFileSync('version.json'))"
       - name: Prepare public files
         run: |
