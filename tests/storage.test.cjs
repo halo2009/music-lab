@@ -8,7 +8,7 @@ function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
  const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
@@ -98,5 +98,13 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  routes.run("guitarTab='practice';render()");assert.equal(routes.run('guitarTab'),'practice','direct chord links must not lock the selected tab');
  routes.c.location.hash='#vocal-notes';routes.run('render()');assert.equal(routes.c.location.hash,'#vocal');
  routes.run("tab='practice';render()");assert.equal(routes.run('tab'),'practice','quick note link must allow switching to practice');
+
+ const board=setup();board.run("mutate(d=>{d.fretboard={root:9,scale:'minorPent',display:'degrees',range:'middle'}})");
+ const boardReload=setup(board.disk.get('musiclab.data'));assert.equal(boardReload.run('data.fretboard.root'),9);assert.equal(boardReload.run('data.fretboard.display'),'degrees');
+ assert.equal(board.run("valid({...data,fretboard:{...data.fretboard,root:99}})"),false);
+ assert.equal(board.run("fretboardView().includes('undefined')"),false);
+ await board.events.click({target:{closest(){return {id:'scale-to-practice',dataset:{},hasAttribute(){return false}}}}});
+ assert.equal(board.run("$('#task-title').value"),'A 마이너 펜타토닉 스케일');
+ assert.equal(board.run("$('#task-detail').value.includes('\\n')"),true);
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
