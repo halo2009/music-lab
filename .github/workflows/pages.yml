@@ -23,6 +23,7 @@ jobs:
           node --check app.js
           node --check vocal-science.js
           node --check vocal-training.js
+          node --check vocal-practice.js
           node --check sw.js
           node --check metronome.js
           node --check chord-library.js
@@ -39,7 +40,7 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir _site
-          cp index.html styles.css app.js vocal-science.js vocal-training.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
+          cp index.html styles.css app.js vocal-science.js vocal-training.js vocal-practice.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

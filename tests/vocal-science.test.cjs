@@ -1,5 +1,6 @@
 const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const context=vm.createContext({});
+vm.runInContext(readFileSync('vocal-practice.js','utf8'),context);
 vm.runInContext(readFileSync('vocal-training.js','utf8'),context);
 vm.runInContext(readFileSync('vocal-science.js','utf8'),context);
 const html=vm.runInContext('VocalScience.render()',context);
@@ -30,6 +31,13 @@ assert.match(workflow,/cp .*vocal-science\.js/,'deployment must include lesson')
 assert.equal(worker.includes("'./vocal-training.js'"),true,'new units must be cached offline');
 assert.match(workflow,/cp .*vocal-training\.js/);
 assert.ok(index.indexOf('src="./vocal-training.js"')<index.indexOf('src="./vocal-science.js"'));
+assert.ok(index.indexOf('src="./vocal-practice.js"')<index.indexOf('src="./vocal-training.js"'));
+assert.equal(worker.includes("'./vocal-practice.js'"),true);
+assert.match(workflow,/cp .*vocal-practice\.js/);
+const templates=JSON.parse(vm.runInContext('JSON.stringify(VocalPractice.guides.map(g=>VocalPractice.template(g.id)))',context));
+assert.equal(templates.length,8);
+for(const t of templates){assert.ok(t.title.length<=150);assert.ok(t.detail.length<=1000,'full instructions must fit task storage');assert.ok(t.detail.includes('\n1. '));assert.ok(t.detail.includes('주의:'))}
+assert.equal(vm.runInContext("VocalPractice.template('unknown')",context),null);
 for(const unit of ['pressure','methods']){
  const output=vm.runInContext("scienceUnit='"+unit+"';VocalScience.render()",context);
  assert.ok(output.includes('data-science-unit="'+unit+'" aria-pressed="true"'));
@@ -41,6 +49,10 @@ for(const unit of ['pressure','methods']){
  for(const m of output.matchAll(/aria-labelledby="([^"]+)"/g))for(const id of m[1].split(' '))assert.ok(unitIds.includes(id));
  const tags=[];for(const m of output.matchAll(/<\/?([a-z][a-z0-9]*)(?:\s[^<>]*?)?\/?>/gi)){const t=m[1].toLowerCase();if(m[0].startsWith('</'))assert.equal(tags.pop(),t);else if(!m[0].endsWith('/>')&&!['br','img','input','hr','meta','link'].includes(t))tags.push(t)}assert.equal(tags.length,0);
  if(unit==='pressure')assert.equal((output.match(/<svg /g)||[]).length,2);
- if(unit==='methods')assert.equal((output.match(/class="method-card"/g)||[]).length,8);
+ if(unit==='methods'){
+  assert.equal((output.match(/class="method-card"/g)||[]).length,8);
+  assert.equal((output.match(/class="practice-guide"/g)||[]).length,8);
+  assert.equal((output.match(/data-vocal-practice=/g)||[]).length,8);
+ }
 }
 console.log('Science packaging checks passed: citations, offline dependency, script order and deployment.');

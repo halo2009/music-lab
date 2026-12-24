@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.15.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.16.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -156,11 +156,11 @@ let idCounter=0;
 function newId(){return typeof globalThis.crypto?.randomUUID==='function'?globalThis.crypto.randomUUID():'item-'+Date.now().toString(36)+'-'+(++idCounter).toString(36)+'-'+Math.random().toString(36).slice(2,9)}
 function taskError(message){$('#task-error').textContent=message;$('#task-error').hidden=false}
 function openTask(task=null,note=null,category='general'){
- if(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true'&&!confirm('작성 중인 내용을 바꾸고 다른 연습을 열까요?'))return;
+ if(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true'&&!confirm('작성 중인 내용을 바꾸고 다른 연습을 열까요?'))return false;
  taskOrigin=note?.id||task?.noteId||null;
  const editor=$('#task-editor'),form=$('#task-form');form.reset();delete form.dataset.dirty;
  $('#task-id').value=task?.id||'';$('#task-title').value=task?.title||'';$('#task-detail').value=task?.detail||(note?'곡: '+note.song:'');$('#task-category').value=task?taskCategory(task):note?'vocal':category;
- $('#task-editor-title').textContent=task?'연습 수정':'새 연습';$('#remove-task').hidden=!task;$('#task-error').hidden=true;editor.hidden=false;editor.scrollIntoView({behavior:'smooth',block:'start'});$('#task-title').focus();
+ $('#task-editor-title').textContent=task?'연습 수정':'새 연습';$('#remove-task').hidden=!task;$('#task-error').hidden=true;editor.hidden=false;editor.scrollIntoView({behavior:'smooth',block:'start'});$('#task-title').focus();return true;
 }
 function closeTask(){const form=$('#task-form');if(form.dataset.dirty==='true'&&!confirm('입력 중인 내용을 닫을까요?'))return;delete form.dataset.dirty;$('#task-editor').hidden=true}
 function saveTask(){
@@ -227,7 +227,8 @@ document.addEventListener('click',async e=>{
  if(b.id==='chord-to-practice'){const c=ChordLibrary.chords.find(c=>c.id===selectedChord);if(c){openTask(null,null,'guitar');$('#task-title').value=c.id+' 코드 운지';$('#task-detail').value='구성음: '+c.notes.map(displayNote).join(' · ')+'\n울리지 않는 줄과 손가락 위치를 확인하기';$('#task-form').dataset.dirty='true'}}
  if(b.hasAttribute('data-tab')){tab=b.dataset.tab;render()}
  if(b.hasAttribute('data-science-unit')&&VocalScience.units.some(([id])=>id===b.dataset.scienceUnit)){scienceUnit=b.dataset.scienceUnit;render();$('#content').scrollIntoView({block:'start'});document.querySelector('[data-science-unit="'+scienceUnit+'"]')?.focus({preventScroll:true})}
- if(b.hasAttribute('data-science-practice')){const practice=VocalScience.currentPractice();openTask(null,null,'vocal');$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}
+ if(b.hasAttribute('data-science-practice')){const practice=VocalScience.currentPractice();if(openTask(null,null,'vocal')){$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}}
+ if(b.hasAttribute('data-vocal-practice')){const practice=VocalPractice.template(b.dataset.vocalPractice);if(practice&&openTask(null,null,'vocal')){$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}}
  if(b.hasAttribute('data-add-task'))openTask(null,null,b.dataset.category||'general');
  if(b.hasAttribute('data-filter')){taskFilter=b.dataset.filter;render()}
  if(b.id==='save-task')saveTask();

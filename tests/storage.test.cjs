@@ -8,7 +8,7 @@ function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
  const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-practice.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
@@ -146,6 +146,25 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  }
  await science.events.click({target:{closest(){return {id:'',dataset:{scienceUnit:'invalid'},hasAttribute(name){return name==='data-science-unit'}}}}});
  assert.equal(science.run('scienceUnit'),'methods','unknown unit cannot replace current lesson');
+ const practiceApp=setup();
+ const practiceClick=id=>({target:{closest(){return {id:'',dataset:{vocalPractice:id},hasAttribute(name){return name==='data-vocal-practice'}}}}});
+ for(const id of ['liptrill','humming','straw','vfe','resonant','flow','mix','belting']){
+  const snapshot=practiceApp.disk.get('musiclab.data');
+  await practiceApp.events.click(practiceClick(id));
+  assert.equal(practiceApp.run("$('#task-title').value"),practiceApp.run('VocalPractice.template('+JSON.stringify(id)+').title'));
+  assert.equal(practiceApp.run("$('#task-detail').value"),practiceApp.run('VocalPractice.template('+JSON.stringify(id)+').detail'));
+  assert.equal(practiceApp.disk.get('musiclab.data'),snapshot,'guide selection cannot implicitly save');
+ }
+ await practiceApp.events.click({target:{closest(){return {id:'save-task',hasAttribute(){return false}}}}});
+ assert.equal(practiceApp.run('data.tasks.length'),1);
+ const practiceReload=setup(practiceApp.disk.get('musiclab.data'));
+ assert.equal(practiceReload.run('data.tasks[0].detail'),practiceApp.run("VocalPractice.template('belting').detail"));
+ await practiceApp.events.click(practiceClick('liptrill'));practiceApp.c.confirm=()=>false;
+ const draft=practiceApp.run("$('#task-detail').value");
+ await practiceApp.events.click(practiceClick('straw'));
+ assert.equal(practiceApp.run("$('#task-detail').value"),draft,'declining draft replacement keeps original guide');
+ await practiceApp.events.click(practiceClick('unknown'));assert.equal(practiceApp.run("$('#task-detail').value"),draft);
+ console.log('Detailed guide checks passed: eight templates, explicit save, reload, draft replacement cancellation.');
 
  const wheelMarkup=setup();assert.equal(wheelMarkup.run("(fretboardView().match(/data-fret-wheel=/g)||[]).length"),4);
  assert.equal(wheelMarkup.run("(fretboardView().match(/role=\"spinbutton\"/g)||[]).length"),4);
