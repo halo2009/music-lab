@@ -10,7 +10,7 @@ const FretboardTheory=(()=>{
   majorPent:{label:'메이저 펜타토닉',intervals:[0,2,4,7,9],degrees:['1','2','3','5','6'],letters:[0,1,2,4,5],minor:false,explanation:'메이저 스케일에서 4·7도를 뺀 다섯 음이에요.'},
   minorPent:{label:'마이너 펜타토닉',intervals:[0,3,5,7,10],degrees:['1','♭3','4','5','♭7'],letters:[0,2,3,4,6],minor:true,explanation:'내추럴 마이너에서 2·♭6도를 뺀 다섯 음이에요. 도수는 같은 으뜸음의 메이저 기준으로 표시해요.'}
  };
- const ranges={full:{label:'전체 0~12프렛',from:0,to:12},low:{label:'0~5프렛',from:0,to:5},middle:{label:'5~9프렛',from:5,to:9},high:{label:'9~12프렛',from:9,to:12}};
+ const ranges={full:{label:'전체 0~24',from:0,to:24},octave:{label:'0~12',from:0,to:12},low:{label:'0~5프렛',from:0,to:5},middle:{label:'5~9프렛',from:5,to:9},high:{label:'9~12프렛',from:9,to:12},upper:{label:'12~17프렛',from:12,to:17},top:{label:'17~24프렛',from:17,to:24}};
  const tuning={1:64,2:59,3:55,4:50,5:45,6:40};
  function rootName(root,type){return (scales[type].minor?minorRoots:majorRoots)[root]}
  function pitch(note){return (natural[note[0]]+[...note.slice(1)].reduce((sum,c)=>sum+(c==='#'?1:c==='b'?-1:0),0)+24)%12}

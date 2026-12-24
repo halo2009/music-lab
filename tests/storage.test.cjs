@@ -106,5 +106,24 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  await board.events.click({target:{closest(){return {id:'scale-to-practice',dataset:{},hasAttribute(){return false}}}}});
  assert.equal(board.run("$('#task-title').value"),'A 마이너 펜타토닉 스케일');
  assert.equal(board.run("$('#task-detail').value.includes('\\n')"),true);
+
+ const theme=setup();theme.c.window.matchMedia=()=>({matches:true});assert.equal(theme.run("resolveTheme('system')"),'dark');
+ assert.equal(theme.run("resolveTheme('light')"),'light');
+ await theme.events.click({target:{closest(){return {id:'theme-toggle',dataset:{},hasAttribute(){return false}}}}});
+ assert.equal(theme.run('data.theme'),'light');
+ const themeReload=setup(theme.disk.get('musiclab.data'));assert.equal(themeReload.run("resolveTheme()"),'light');
+ assert.equal(theme.run("valid({...data,theme:'unknown'})"),false);
+ const choices=setup();
+ await choices.events.click({target:{closest(){return {id:'',dataset:{fretSetting:'root',value:'9'},hasAttribute(name){return name==='data-fret-setting'}}}}});
+ assert.equal(choices.run('data.fretboard.root'),9);
+ choices.run("fretSelection={string:6,fret:5};changeFretSetting('range','top')");
+ assert.equal(choices.run('data.fretboard.range'),'top');assert.equal(choices.run('fretSelection'),null);
+ choices.run("changeFretSetting('display','degrees')");assert.equal(choices.run('data.fretboard.display'),'degrees');
+ choices.c.document.querySelectorAll=()=>[];
+ await choices.events.click({target:{closest(){return {id:'',dataset:{fret:'24',string:'6'},hasAttribute(name){return name==='data-fret'}}}}});
+ assert.equal(choices.run('fretSelection.fret'),24);
+ assert.equal(choices.run("fretboardSelection().includes('24프렛')"),true);
+ assert.equal(choices.run("fretboardView().includes('<select')"),false,'fretboard controls use direct choices');
+ console.log('Theme and choice checks passed: system theme, manual override, reload, direct selection, range handling and fret 24.');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
