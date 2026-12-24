@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.8.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.8.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -44,7 +44,7 @@ const categoryNames={general:'공통',vocal:'보컬',guitar:'기타',theory:'이
 let taskFilter='all';
 const taskCategory=t=>t.category||'general';
 const scopedTasks=scope=>data.tasks.filter(t=>scope==='all'||taskCategory(t)===scope);
-let fretSelection=null;
+let fretSelection=null,fretPicker=null;
 let guitarTab='practice',chordQuery='',chordRoot='all',chordFavoritesOnly=false,selectedChord='C';
 let page='home',tab='practice',draftNote={song:'',date:today(),text:''},editNoteId=null,taskOrigin=null;
 function navigation(){const html=menus.map(([id,icon,name])=>'<a href="#'+id+'" class="nav-link '+(page===id?'active':'')+'" '+(page===id?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+name+'</a>').join('');document.querySelectorAll('nav').forEach(n=>n.innerHTML=html)}
@@ -82,29 +82,36 @@ function fretboardSelection(){
  const p=FretboardTheory.position(fretSelection.string,fretSelection.fret,fretboardSettings());
  return '<div class="fret-selection"><b>'+p.string+'번 줄 · '+(p.fret===0?'개방현':p.fret+'프렛')+'</b><span>'+displayNote(p.note)+' · '+(p.degree?p.degree+'도':'선택한 스케일 밖의 음')+'</span></div>';
 }
-function fretChoice(name,label,options,value){return '<div class="choice-field"><span class="choice-label" id="choice-label-'+name+'">'+label+'</span><div class="choice-scroll" role="group" aria-labelledby="choice-label-'+name+'" data-choice-scroll="'+name+'">'+options.map(([id,text])=>'<button type="button" data-fret-setting="'+name+'" data-value="'+id+'" aria-pressed="'+(id===value)+'" class="'+(id===value?'active':'')+'">'+text+'</button>').join('')+'</div></div>'}
+function fretChoice(name,label,options,value){const selected=options.find(([id])=>id===value)?.[1]||value;return '<button type="button" class="compact-choice '+(fretPicker===name?'expanded':'')+'" data-fret-picker="'+name+'" aria-expanded="'+(fretPicker===name)+'" aria-controls="fret-options"><span>'+label+'</span><b>'+selected+'</b><i aria-hidden="true">'+(fretPicker===name?'−':'⌄')+'</i></button>'}
+function fretPickerView(s){
+ if(!fretPicker)return '';
+ const name=fretPicker,label={root:'키',scale:'스케일',display:'표시',range:'프렛 범위'}[name];
+ const options=name==='root'?Array.from({length:12},(_,pc)=>[String(pc),displayNote(FretboardTheory.rootName(pc,s.scale))]):name==='scale'?Object.entries(FretboardTheory.scales).map(([id,v])=>[id,v.label]):name==='display'?[['notes','음 이름'],['degrees','도수']]:Object.entries(FretboardTheory.ranges).map(([id,v])=>[id,v.label]);
+ return '<div class="fret-options-panel" id="fret-options"><div class="picker-head"><span>'+label+' 선택</span><button type="button" class="ghost" data-close-fret-picker aria-label="선택지 접기">접기</button></div><div class="choice-scroll" role="group" aria-label="'+label+' 선택" data-choice-scroll="'+name+'">'+options.map(([id,text])=>'<button type="button" data-fret-setting="'+name+'" data-value="'+id+'" aria-pressed="'+(id===String(s[name]))+'" class="'+(id===String(s[name])?'active':'')+'">'+text+'</button>').join('')+'</div></div>';
+}
 function changeFretSetting(name,value){
  const current=fretboardSettings(),next={...current,[name]:name==='root'?Number(value):value};
  if(!FretboardTheory.valid(next))return;
  const positions=[...document.querySelectorAll('.choice-scroll')].map(node=>({name:node.dataset.choiceScroll,left:node.scrollLeft}));
  const boardLeft=$('.fret-scroll')?.scrollLeft||0;
  if(!mutate(d=>{d.fretboard=next}))return;
+ fretPicker=null;
  const range=FretboardTheory.ranges[next.range];if(fretSelection&&(fretSelection.fret<range.from||fretSelection.fret>range.to))fretSelection=null;
  render();
  document.querySelectorAll('.choice-scroll').forEach(node=>{node.scrollLeft=positions.find(p=>p.name===node.dataset.choiceScroll)?.left||0});
  if(name!=='range'&&$('.fret-scroll'))$('.fret-scroll').scrollLeft=boardLeft;
- document.querySelector('[data-fret-setting="'+name+'"][data-value="'+value+'"]')?.focus({preventScroll:true});
+ document.querySelector('[data-fret-picker="'+name+'"]')?.focus({preventScroll:true});
 }
 function fretboardView(){
  const s=fretboardSettings(),spec=FretboardTheory.scales[s.scale],range=FretboardTheory.ranges[s.range],notes=FretboardTheory.scale(s.root,s.scale),frets=Array.from({length:range.to-range.from+1},(_,i)=>range.from+i),root=FretboardTheory.rootName(s.root,s.scale),selected=(string,fret)=>fretSelection?.string===string&&fretSelection?.fret===fret;
  let board='<div class="fret-scroll" tabindex="0" role="region" aria-label="가로로 스크롤하는 기타 지판"><div class="fretboard" style="--fret-count:'+frets.length+'"><div class="fret-row fret-numbers"><div class="string-label">프렛</div>'+frets.map(n=>'<div data-fret-label="'+n+'">'+n+(n===0?'<small>개방</small>':[3,5,7,9,12,15,17,19,21,24].includes(n)?'<small>'+(n===12||n===24?'••':'•')+'</small>':'')+'</div>').join('')+'</div>';
  for(let string=1;string<=6;string++){
   board+='<div class="fret-row"><div class="string-label">'+string+'줄 <b>'+({1:'E',2:'B',3:'G',4:'D',5:'A',6:'E'}[string])+'</b></div>';
-  board+=frets.map(fret=>{const p=FretboardTheory.position(string,fret,s),label=p.inScale?(s.display==='notes'?displayNote(p.note):p.degree):'·';return '<div class="fret-cell '+(fret===0?'open-string':'')+'" style="--string-width:'+(1+(string-1)*.3)+'px"><button type="button" data-fret="'+fret+'" data-string="'+string+'" aria-pressed="'+selected(string,fret)+'" aria-label="'+string+'번 줄 '+(fret===0?'개방현':fret+'프렛')+' '+displayNote(p.note)+(p.degree?' '+p.degree+'도':' 스케일 밖')+'" class="fret-note '+(p.inScale?'in-scale':'outside-scale')+' '+(p.degree==='1'?'root-fret':'')+' '+(selected(string,fret)?'selected':'')+'">'+label+'</button></div>'}).join('');
+  board+=frets.map(fret=>{const p=FretboardTheory.position(string,fret,s),label=p.inScale?(s.display==='notes'?displayNote(p.note):p.degree):'·';return '<div class="fret-cell '+(fret===0?'open-string':'')+'" style="--string-width:'+(.65+(string-1)*.18)+'px"><button type="button" data-fret="'+fret+'" data-string="'+string+'" aria-pressed="'+selected(string,fret)+'" aria-label="'+string+'번 줄 '+(fret===0?'개방현':fret+'프렛')+' '+displayNote(p.note)+(p.degree?' '+p.degree+'도':' 스케일 밖')+'" class="fret-note '+(p.inScale?'in-scale':'outside-scale')+' '+(p.degree==='1'?'root-fret':'')+' '+(selected(string,fret)?'selected':'')+'">'+label+'</button></div>'}).join('');
   board+='</div>';
  }
  board+='</div></div>';
- return '<section class="panel"><div class="panel-head"><div><span class="eyebrow blue">FRETBOARD EXPLORER</span><h2 style="margin-top:9px">지판·스케일</h2></div><span class="badge">표준 튜닝</span></div><p>위쪽은 가는 1번 줄, 아래쪽은 굵은 6번 줄이에요. 가로로 밀어서 다른 프렛을 확인하세요.</p><div class="fret-choice-controls">'+fretChoice('root','키',Array.from({length:12},(_,pc)=>[String(pc),displayNote(FretboardTheory.rootName(pc,s.scale))]),String(s.root))+fretChoice('scale','스케일',Object.entries(FretboardTheory.scales).map(([id,scale])=>[id,scale.label]),s.scale)+fretChoice('display','표시',[['notes','음 이름'],['degrees','도수']],s.display)+fretChoice('range','프렛 범위',Object.entries(FretboardTheory.ranges).map(([id,r])=>[id,r.label]),s.range)+'</div><p class="fret-legend"><span class="legend-root"></span> 으뜸음·1도 <span class="legend-scale"></span> 나머지 스케일 음 · 빈칸도 눌러볼 수 있어요.</p><div class="fret-jumps">'+[...new Set([range.from,12,range.to])].filter(n=>n>=range.from&&n<=range.to).map(n=>'<button type="button" data-jump-fret="'+n+'">'+(n===0?'처음으로':n+'프렛으로')+'</button>').join('')+'</div>'+board+'<div id="fret-selection" aria-live="polite">'+fretboardSelection()+'</div></section><section class="panel"><div class="panel-head"><h2>'+displayNote(root)+' '+spec.label+'</h2><button type="button" id="scale-to-practice">이 스케일 연습 만들기</button></div><div class="scale-note-list">'+notes.map(n=>'<div class="'+(n.degree==='1'?'root-note':'')+'"><b>'+displayNote(n.note)+'</b><span>'+n.degree+'</span></div>').join('')+'</div><p>'+spec.explanation+'</p><p class="muted">도수는 같은 으뜸음의 메이저 기준이에요. 조성에 맞춰 음 이름을 적기 때문에 E♯·C♭ 같은 표기도 나올 수 있어요. E♯는 F, C♭는 B와 같은 높이예요. 현재는 운지 번호와 1~5 포지션 구분을 제공하지 않아요.</p></section>';
+ return '<section class="panel"><div class="panel-head"><div><span class="eyebrow blue">FRETBOARD EXPLORER</span><h2 style="margin-top:9px">지판·스케일</h2></div><span class="badge">표준 튜닝</span></div><p>위쪽은 가는 1번 줄, 아래쪽은 굵은 6번 줄이에요. 가로로 밀어서 다른 프렛을 확인하세요.</p><div class="fret-choice-controls">'+fretChoice('root','키',Array.from({length:12},(_,pc)=>[String(pc),displayNote(FretboardTheory.rootName(pc,s.scale))]),String(s.root))+fretChoice('scale','스케일',Object.entries(FretboardTheory.scales).map(([id,scale])=>[id,scale.label]),s.scale)+fretChoice('display','표시',[['notes','음 이름'],['degrees','도수']],s.display)+fretChoice('range','프렛 범위',Object.entries(FretboardTheory.ranges).map(([id,r])=>[id,r.label]),s.range)+'</div>'+fretPickerView(s)+'<p class="fret-legend"><span class="legend-root"></span> 으뜸음·1도 <span class="legend-scale"></span> 나머지 스케일 음 · 빈칸도 눌러볼 수 있어요.</p><div class="fret-jumps">'+[...new Set([range.from,12,range.to])].filter(n=>n>=range.from&&n<=range.to).map(n=>'<button type="button" data-jump-fret="'+n+'">'+(n===0?'처음으로':n+'프렛으로')+'</button>').join('')+'</div>'+board+'<div id="fret-selection" aria-live="polite">'+fretboardSelection()+'</div></section><section class="panel"><div class="panel-head"><h2>'+displayNote(root)+' '+spec.label+'</h2><button type="button" id="scale-to-practice">이 스케일 연습 만들기</button></div><div class="scale-note-list">'+notes.map(n=>'<div class="'+(n.degree==='1'?'root-note':'')+'"><b>'+displayNote(n.note)+'</b><span>'+n.degree+'</span></div>').join('')+'</div><p>'+spec.explanation+'</p><p class="muted">도수는 같은 으뜸음의 메이저 기준이에요. 조성에 맞춰 음 이름을 적기 때문에 E♯·C♭ 같은 표기도 나올 수 있어요. E♯는 F, C♭는 B와 같은 높이예요. 현재는 운지 번호와 1~5 포지션 구분을 제공하지 않아요.</p></section>';
 }
 function guitarPractice(){
  const g=guitarSettings(),patterns=[...new Set([...g.patterns,data.pattern])],best=data.guitarBests?.[data.pattern+':'+g.subdivision];
@@ -179,6 +186,7 @@ async function applyUpdate(){
  finally{if(button){button.disabled=false;button.textContent='업데이트 확인'}}
 }
 
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fretPicker){const name=fretPicker;fretPicker=null;render();document.querySelector('[data-fret-picker="'+name+'"]')?.focus({preventScroll:true});e.preventDefault()}});
 document.addEventListener('input',e=>{
  if(e.target.id==='chord-search'){chordQuery=e.target.value;$('#chord-results').innerHTML=chordResults()}
 
@@ -190,6 +198,8 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-go'))location.hash=b.dataset.go;
  if(b.id==='theme-toggle'){if(mutate(d=>{d.theme=resolveTheme()==='dark'?'light':'dark'})){applyTheme();if(page==='records')render()}}
  if(b.hasAttribute('data-theme-choice')){if(mutate(d=>{d.theme=b.dataset.themeChoice})){applyTheme();if(page==='records')render()}}
+ if(b.hasAttribute('data-fret-picker')){fretPicker=fretPicker===b.dataset.fretPicker?null:b.dataset.fretPicker;render()}
+ if(b.hasAttribute('data-close-fret-picker')){const name=fretPicker;fretPicker=null;render();document.querySelector('[data-fret-picker="'+name+'"]')?.focus({preventScroll:true})}
  if(b.hasAttribute('data-fret-setting'))changeFretSetting(b.dataset.fretSetting,b.dataset.value);
  if(b.hasAttribute('data-jump-fret')){const target=document.querySelector('[data-fret-label="'+b.dataset.jumpFret+'"]');target?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}
  if(b.hasAttribute('data-fret')){const string=Number(b.dataset.string),fret=Number(b.dataset.fret);if(string>=1&&string<=6&&fret>=0&&fret<=24){fretSelection={string,fret};document.querySelectorAll('[data-fret]').forEach(node=>{const active=Number(node.dataset.string)===string&&Number(node.dataset.fret)===fret;node.classList.toggle('selected',active);node.setAttribute('aria-pressed',String(active))});$('#fret-selection').innerHTML=fretboardSelection()}}

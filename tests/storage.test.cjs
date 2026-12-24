@@ -125,5 +125,11 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(choices.run("fretboardSelection().includes('24프렛')"),true);
  assert.equal(choices.run("fretboardView().includes('<select')"),false,'fretboard controls use direct choices');
  console.log('Theme and choice checks passed: system theme, manual override, reload, direct selection, range handling and fret 24.');
+
+ const picker=setup();assert.equal(picker.run("(fretboardView().match(/data-fret-picker=/g)||[]).length"),4);
+ assert.equal(picker.run("(fretboardView().match(/data-fret-setting=/g)||[]).length"),0,'options hidden by default');
+ await picker.events.click({target:{closest(){return {id:'',dataset:{fretPicker:'root'},hasAttribute(n){return n==='data-fret-picker'}}}}});
+ assert.equal(picker.run('fretPicker'),'root');assert.equal(picker.run("(fretboardView().match(/data-fret-setting=/g)||[]).length"),12);
+ picker.run("changeFretSetting('root','9')");assert.equal(picker.run('fretPicker'),null,'choice folds after selection');assert.equal(picker.run('data.fretboard.root'),9);
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
