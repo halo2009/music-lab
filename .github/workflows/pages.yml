@@ -21,11 +21,13 @@ jobs:
       - name: Validate application scripts
         run: |
           node --check app.js
+          node --check vocal-science.js
           node --check sw.js
           node --check metronome.js
           node --check chord-library.js
           node --check fretboard.js
           node --check fretboard-controls.js
+          node tests/vocal-science.test.cjs
           node tests/storage.test.cjs
           node tests/metronome.test.cjs
           node tests/update.test.cjs
@@ -36,7 +38,7 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir _site
-          cp index.html styles.css app.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
+          cp index.html styles.css app.js vocal-science.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
