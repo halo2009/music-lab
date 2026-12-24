@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.14.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.14.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
