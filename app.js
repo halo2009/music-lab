@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.16.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.17.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -229,6 +229,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-science-unit')&&VocalScience.units.some(([id])=>id===b.dataset.scienceUnit)){scienceUnit=b.dataset.scienceUnit;render();$('#content').scrollIntoView({block:'start'});document.querySelector('[data-science-unit="'+scienceUnit+'"]')?.focus({preventScroll:true})}
  if(b.hasAttribute('data-science-practice')){const practice=VocalScience.currentPractice();if(openTask(null,null,'vocal')){$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}}
  if(b.hasAttribute('data-vocal-practice')){const practice=VocalPractice.template(b.dataset.vocalPractice);if(practice&&openTask(null,null,'vocal')){$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}}
+ if(b.hasAttribute('data-vocal-pattern')){const practice=VocalPatterns.template(b.dataset.vocalPattern);if(practice&&openTask(null,null,'vocal')){$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}}
  if(b.hasAttribute('data-add-task'))openTask(null,null,b.dataset.category||'general');
  if(b.hasAttribute('data-filter')){taskFilter=b.dataset.filter;render()}
  if(b.id==='save-task')saveTask();

@@ -165,6 +165,21 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(practiceApp.run("$('#task-detail').value"),draft,'declining draft replacement keeps original guide');
  await practiceApp.events.click(practiceClick('unknown'));assert.equal(practiceApp.run("$('#task-detail').value"),draft);
  console.log('Detailed guide checks passed: eight templates, explicit save, reload, draft replacement cancellation.');
+ const patternApp=setup();
+ const patternClick=id=>({target:{closest(){return {id:'',dataset:{vocalPattern:id},hasAttribute(name){return name==='data-vocal-pattern'}}}}});
+ for(const id of ['vowels','up','down','round','vowel-round']){
+  const raw=patternApp.disk.get('musiclab.data');await patternApp.events.click(patternClick(id));
+  assert.equal(patternApp.run("$('#task-detail').value"),patternApp.run('VocalPatterns.template('+JSON.stringify(id)+').detail'));
+  assert.equal(patternApp.run("$('#task-category').value"),'vocal');
+  assert.equal(patternApp.disk.get('musiclab.data'),raw);
+ }
+ await patternApp.events.click({target:{closest(){return {id:'save-task',hasAttribute(){return false}}}}});
+ const patternReload=setup(patternApp.disk.get('musiclab.data'));
+ assert.equal(patternReload.run('data.tasks[0].detail'),patternApp.run("VocalPatterns.template('vowel-round').detail"));
+ await patternApp.events.click(patternClick('up'));patternApp.c.confirm=()=>false;
+ const patternDraft=patternApp.run("$('#task-detail').value");await patternApp.events.click(patternClick('down'));
+ assert.equal(patternApp.run("$('#task-detail').value"),patternDraft);
+ console.log('Vocal pattern checks passed: five templates, explicit save, reload, cancellation.');
 
  const wheelMarkup=setup();assert.equal(wheelMarkup.run("(fretboardView().match(/data-fret-wheel=/g)||[]).length"),4);
  assert.equal(wheelMarkup.run("(fretboardView().match(/role=\"spinbutton\"/g)||[]).length"),4);
