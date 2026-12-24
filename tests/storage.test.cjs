@@ -8,7 +8,7 @@ function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
  const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
@@ -135,6 +135,17 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(science.elements.get('#task-form').dataset.dirty,'true');
  assert.equal(science.disk.get('musiclab.data'),beforeScience,'template must not save without explicit user action');
  console.log('Science interaction checks passed: lesson renders, editable vocal template, no implicit save.');
+ for(const [unit,title] of [['pressure','호흡·압력 레슨 확인'],['methods','발성 연습의 목표와 변화 기록']]){
+  await science.events.click({target:{closest(){return {id:'',dataset:{scienceUnit:unit},hasAttribute(name){return name==='data-science-unit'}}}}});
+  assert.equal(science.run('scienceUnit'),unit);
+  const beforeTemplate=science.disk.get('musiclab.data');
+  await science.events.click({target:{closest(){return {id:'',dataset:{},hasAttribute(name){return name==='data-science-practice'}}}}});
+  assert.equal(science.elements.get('#task-title').value,title);
+  assert.equal(science.elements.get('#task-category').value,'vocal');
+  assert.equal(science.disk.get('musiclab.data'),beforeTemplate,'unit templates require explicit save');
+ }
+ await science.events.click({target:{closest(){return {id:'',dataset:{scienceUnit:'invalid'},hasAttribute(name){return name==='data-science-unit'}}}}});
+ assert.equal(science.run('scienceUnit'),'methods','unknown unit cannot replace current lesson');
 
  const wheelMarkup=setup();assert.equal(wheelMarkup.run("(fretboardView().match(/data-fret-wheel=/g)||[]).length"),4);
  assert.equal(wheelMarkup.run("(fretboardView().match(/role=\"spinbutton\"/g)||[]).length"),4);

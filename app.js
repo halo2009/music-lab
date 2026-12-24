@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.14.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.15.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -226,7 +226,8 @@ document.addEventListener('click',async e=>{
  if(b.id==='chord-star'){if(mutate(d=>{const list=d.favoriteChords||[];d.favoriteChords=list.includes(selectedChord)?list.filter(id=>id!==selectedChord):[...list,selectedChord]}))render()}
  if(b.id==='chord-to-practice'){const c=ChordLibrary.chords.find(c=>c.id===selectedChord);if(c){openTask(null,null,'guitar');$('#task-title').value=c.id+' 코드 운지';$('#task-detail').value='구성음: '+c.notes.map(displayNote).join(' · ')+'\n울리지 않는 줄과 손가락 위치를 확인하기';$('#task-form').dataset.dirty='true'}}
  if(b.hasAttribute('data-tab')){tab=b.dataset.tab;render()}
- if(b.hasAttribute('data-science-practice')){openTask(null,null,'vocal');$('#task-title').value=VocalScience.practice.title;$('#task-detail').value=VocalScience.practice.detail;$('#task-form').dataset.dirty='true'}
+ if(b.hasAttribute('data-science-unit')&&VocalScience.units.some(([id])=>id===b.dataset.scienceUnit)){scienceUnit=b.dataset.scienceUnit;render();$('#content').scrollIntoView({block:'start'});document.querySelector('[data-science-unit="'+scienceUnit+'"]')?.focus({preventScroll:true})}
+ if(b.hasAttribute('data-science-practice')){const practice=VocalScience.currentPractice();openTask(null,null,'vocal');$('#task-title').value=practice.title;$('#task-detail').value=practice.detail;$('#task-form').dataset.dirty='true'}
  if(b.hasAttribute('data-add-task'))openTask(null,null,b.dataset.category||'general');
  if(b.hasAttribute('data-filter')){taskFilter=b.dataset.filter;render()}
  if(b.id==='save-task')saveTask();

@@ -1,5 +1,6 @@
 const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const context=vm.createContext({});
+vm.runInContext(readFileSync('vocal-training.js','utf8'),context);
 vm.runInContext(readFileSync('vocal-science.js','utf8'),context);
 const html=vm.runInContext('VocalScience.render()',context);
 assert.equal(html.includes('href="#science-'),false,'citations must not trigger SPA hash navigation');
@@ -26,4 +27,20 @@ const index=readFileSync('index.html','utf8'),worker=readFileSync('sw.js','utf8'
 assert.equal(index.indexOf('src="./vocal-science.js"')<index.indexOf('src="./app.js"'),true);
 assert.equal(worker.includes("'./vocal-science.js'"),true,'lesson must be available offline');
 assert.match(workflow,/cp .*vocal-science\.js/,'deployment must include lesson');
+assert.equal(worker.includes("'./vocal-training.js'"),true,'new units must be cached offline');
+assert.match(workflow,/cp .*vocal-training\.js/);
+assert.ok(index.indexOf('src="./vocal-training.js"')<index.indexOf('src="./vocal-science.js"'));
+for(const unit of ['pressure','methods']){
+ const output=vm.runInContext("scienceUnit='"+unit+"';VocalScience.render()",context);
+ assert.ok(output.includes('data-science-unit="'+unit+'" aria-pressed="true"'));
+ assert.equal((output.match(/id="science-title"/g)||[]).length,1,'exactly one lesson rendered');
+ const notes=output.indexOf('<aside class="science-footnotes');
+ assert.ok(notes>output.indexOf('data-science-practice'));
+ assert.equal(output.slice(0,notes).includes('<a href="https:'),false,'external sources stay in footnotes');
+ const unitIds=[...output.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(unitIds).size,unitIds.length);
+ for(const m of output.matchAll(/aria-labelledby="([^"]+)"/g))for(const id of m[1].split(' '))assert.ok(unitIds.includes(id));
+ const tags=[];for(const m of output.matchAll(/<\/?([a-z][a-z0-9]*)(?:\s[^<>]*?)?\/?>/gi)){const t=m[1].toLowerCase();if(m[0].startsWith('</'))assert.equal(tags.pop(),t);else if(!m[0].endsWith('/>')&&!['br','img','input','hr','meta','link'].includes(t))tags.push(t)}assert.equal(tags.length,0);
+ if(unit==='pressure')assert.equal((output.match(/<svg /g)||[]).length,2);
+ if(unit==='methods')assert.equal((output.match(/class="method-card"/g)||[]).length,8);
+}
 console.log('Science packaging checks passed: citations, offline dependency, script order and deployment.');
