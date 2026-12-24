@@ -39,7 +39,14 @@ assert.equal(templates.length,8);
 for(const t of templates){assert.ok(t.title.length<=150);assert.ok(t.detail.length<=1000,'full instructions must fit task storage');assert.ok(t.detail.includes('\n1. '));assert.ok(t.detail.includes('주의:'))}
 assert.equal(vm.runInContext("VocalPractice.template('unknown')",context),null);
 const patterns=JSON.parse(vm.runInContext('JSON.stringify(VocalPatterns.items.map(p=>({id:p.id,route:p.route,template:VocalPatterns.template(p.id)})))',context));
-assert.equal(patterns.length,5);
+assert.equal(patterns.length,8);
+for(const [id,vowel] of [['a','아'],['e','에'],['i','이'],['o','오'],['u','우']]){
+ const actual=JSON.parse(vm.runInContext("JSON.stringify(VocalPatterns.items.find(p=>p.id==='vowel-"+id+"'))",context));
+ assert.deepEqual(actual.vowels,Array(5).fill(vowel),'each drill keeps one vowel throughout');
+ assert.deepEqual(actual.route,[1,2,3,2,1]);
+ assert.ok(actual.name.startsWith(vowel));
+}
+assert.equal(vm.runInContext("VocalPatterns.items.some(p=>p.id==='vowels'||p.id==='vowel-round')",context),false,'remove combined vowel-switch drills');
 assert.deepEqual(patterns.find(p=>p.id==='up').route,[1,2,3]);
 assert.deepEqual(patterns.find(p=>p.id==='down').route,[3,2,1]);
 assert.deepEqual(patterns.find(p=>p.id==='round').route,[1,2,3,2,1]);
@@ -60,8 +67,8 @@ for(const unit of ['pressure','methods']){
   assert.equal((output.match(/class="method-card"/g)||[]).length,8);
   assert.equal((output.match(/class="practice-guide"/g)||[]).length,8);
   assert.equal((output.match(/data-vocal-practice=/g)||[]).length,8);
-  assert.equal((output.match(/class="pattern-card"/g)||[]).length,5);
-  assert.equal((output.match(/data-vocal-pattern=/g)||[]).length,5);
+  assert.equal((output.match(/class="pattern-card"/g)||[]).length,8);
+  assert.equal((output.match(/data-vocal-pattern=/g)||[]).length,8);
  }
 }
 console.log('Science packaging checks passed: citations, offline dependency, script order and deployment.');
