@@ -11,6 +11,17 @@ assert.equal(html.slice(0,footnotes).includes('<a href="https:'),false,'reading 
 assert.equal(html.slice(0,footnotes).includes('무엇을 했나?'),false,'body must teach concepts rather than introduce papers');
 for(const link of html.matchAll(/<a href="https:[^>]+>([^<]+)<\/a>/g)){assert.ok(link.index>footnotes);assert.match(link[1],/영어 원문/)}
 assert.equal((html.match(/<aside /g)||[]).length,1);
+assert.equal((html.match(/<svg /g)||[]).length,5,'air path, three fold states and vowel comparison');
+assert.equal((html.match(/class="voice-visual"/g)||[]).length,3,'three integrated teaching figures');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length,'SVG descriptions and markers need unique IDs');
+for(const m of html.matchAll(/aria-labelledby="([^"]+)"/g))for(const id of m[1].split(' '))assert.ok(ids.includes(id),'accessible title must resolve');
+for(const m of html.matchAll(/url\(#([^)]+)\)/g))assert.ok(ids.includes(m[1]),'SVG arrow marker must resolve');
+assert.equal(/<img|<iframe|<video|<audio/.test(html),false,'figures have no external media dependency');
+const stack=[];for(const m of html.matchAll(/<\/?([a-z][a-z0-9]*)(?:\s[^<>]*?)?\/?>/gi)){
+ const tag=m[1].toLowerCase();if(m[0].startsWith('</'))assert.equal(stack.pop(),tag,'balanced lesson and SVG nesting');
+ else if(!m[0].endsWith('/>')&&!['br','img','input','hr','meta','link'].includes(tag))stack.push(tag);
+}assert.equal(stack.length,0);
 const index=readFileSync('index.html','utf8'),worker=readFileSync('sw.js','utf8'),workflow=readFileSync('.github/workflows/pages.yml','utf8');
 assert.equal(index.indexOf('src="./vocal-science.js"')<index.indexOf('src="./app.js"'),true);
 assert.equal(worker.includes("'./vocal-science.js'"),true,'lesson must be available offline');
