@@ -92,5 +92,11 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  await dictionary.events.click({target:{closest(){return {id:'chord-to-practice',dataset:{},hasAttribute(){return false}}}}});
  assert.equal(dictionary.run("$('#task-detail').value.includes('\\n')"),true,'practice template uses a real newline');
  assert.equal(dictionary.run("$('#task-category').value"),'guitar');
+
+ const routes=setup();routes.c.history={replaceState(a,b,hash){routes.c.location.hash=hash}};
+ routes.c.location.hash='#guitar-chords';routes.run('render()');assert.equal(routes.c.location.hash,'#guitar');
+ routes.run("guitarTab='practice';render()");assert.equal(routes.run('guitarTab'),'practice','direct chord links must not lock the selected tab');
+ routes.c.location.hash='#vocal-notes';routes.run('render()');assert.equal(routes.c.location.hash,'#vocal');
+ routes.run("tab='practice';render()");assert.equal(routes.run('tab'),'practice','quick note link must allow switching to practice');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
