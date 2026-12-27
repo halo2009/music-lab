@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.19.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.20.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -150,7 +150,7 @@ function saveGuitar(best=false){
  render();notify(best?pattern+' · 한 박 '+g.subdivision+'개 · '+bpm+' BPM 성공 기록을 저장했어요.':'연습 설정을 저장했어요.');return true;
 }
 function theory(){return taskPanel('theory')+'<section class="panel reading"><span class="badge">콘텐츠 준비 중</span><h2 style="margin-top:18px">이해하고, 확인하고, 들어보기</h2><p>화성학 설명과 건반·지판을 연결하고, 학습 범위에 맞는 문제로 복습할 수 있도록 만들 예정이에요.</p>'+['음과 음정','스케일과 조성','3화음과 7화음','다이아토닉과 코드의 기능','피아노 건반','음정·코드 청음'].map(n=>'<div class="list-row"><span>'+n+'</span><span class="muted">준비 중</span></div>').join('')+'<p>정확한 음높이와 사용 권한이 확인된 음원을 준비한 뒤 청음을 제공할게요.</p></section>'}
-function records(){const history=Object.entries(data.checks).sort(([a],[b])=>b.localeCompare(a));return PracticeSession.history()+'<div class="grid"><section class="panel"><h2>연습 기록</h2><p>체크한 날짜와 완료 개수를 보여줘요.</p>'+(history.length?history.map(([date,ids])=>'<div class="list-row"><span>'+escapeHTML(date)+'</span><b>'+ids.length+'개 완료</b></div>').join(''):'<div class="empty">연습을 체크하면 여기에 기록돼요.</div>')+'</section><div><section class="panel"><h2>백업과 복원</h2><p>폰과 패드의 기록은 자동으로 공유되지 않아요. 백업 파일로 옮길 수 있어요.</p><div class="actions"><button class="primary" id="export">백업 내보내기</button></div><label class="field" style="margin-top:22px">백업 불러오기<input id="import" type="file" accept=".json,application/json"></label><p>불러오기는 현재 기록을 교체해요. 먼저 파일로 백업해 주세요. 정상 저장 직전 상태도 기기에 한 번 보관돼요.</p><button id="restore-previous">직전 저장으로 되돌리기</button><p class="muted">직전 사본도 같은 기기에 있어요. 기기 밖 백업을 대신하지 않아요.</p>'+(loadError?'<p class="warning">기존 저장 데이터를 읽지 못했어요. 원본을 백업한 뒤 정상 백업 파일을 불러와 주세요.</p>':'')+'</section><section class="panel"><h2>앱 정보</h2>'+themeControls()+'<div class="list-row"><span>현재 버전</span><b>'+VERSION+'</b></div><div class="list-row"><span>저장 위치</span><span>이 기기의 브라우저</span></div><button id="check-update" style="margin-top:16px">업데이트 확인</button><p class="privacy-note">개인 기록을 서버로 전송하지 않아요. 이 기기를 함께 쓰는 사람은 기록을 볼 수 있어요.</p><p>앱 업데이트는 기록을 초기화하지 않아요. 사이트 데이터 삭제 시 기록이 지워질 수 있어요.</p></section></div></div>'}
+function records(){return '<div class="grid"><div>'+PracticeSession.history(true)+'</div><div><section class="panel"><h2>백업과 복원</h2><p>폰과 패드의 기록은 자동으로 공유되지 않아요. 백업 파일로 옮길 수 있어요.</p><div class="actions"><button class="primary" id="export">백업 내보내기</button></div><label class="field" style="margin-top:22px">백업 불러오기<input id="import" type="file" accept=".json,application/json"></label><p>불러오기는 현재 기록을 교체해요. 먼저 파일로 백업해 주세요. 정상 저장 직전 상태도 기기에 한 번 보관돼요.</p><button id="restore-previous">직전 저장으로 되돌리기</button><p class="muted">직전 사본도 같은 기기에 있어요. 기기 밖 백업을 대신하지 않아요.</p>'+(loadError?'<p class="warning">기존 저장 데이터를 읽지 못했어요. 원본을 백업한 뒤 정상 백업 파일을 불러와 주세요.</p>':'')+'</section><section class="panel"><h2>앱 정보</h2>'+themeControls()+'<div class="list-row"><span>현재 버전</span><b>'+VERSION+'</b></div><div class="list-row"><span>저장 위치</span><span>이 기기의 브라우저</span></div><button id="check-update" style="margin-top:16px">업데이트 확인</button><p class="privacy-note">개인 기록을 서버로 전송하지 않아요. 이 기기를 함께 쓰는 사람은 기록을 볼 수 있어요.</p><p>앱 업데이트는 기록을 초기화하지 않아요. 사이트 데이터 삭제 시 기록이 지워질 수 있어요.</p></section></div></div>'}
 function render(){applyTheme();page=location.hash.slice(1)||'home';if(page==='vocal-notes'){page='vocal';tab='notes';history.replaceState(null,'','#vocal')}if(page==='guitar-chords'){page='guitar';guitarTab='chords';history.replaceState(null,'','#guitar')}if(!menus.some(x=>x[0]===page))page='home';navigation();$('#date').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});$('#title').textContent={home:'연습 관리',vocal:'보컬',guitar:'기타',theory:'이론·청음',records:'기록과 설정'}[page];$('#save-state').textContent=storageOK?'기기에 저장':'저장 확인 필요';$('#content').innerHTML=({home,vocal,guitar,theory,records}[page])()}
 let idCounter=0;
 function newId(){return typeof globalThis.crypto?.randomUUID==='function'?globalThis.crypto.randomUUID():'item-'+Date.now().toString(36)+'-'+(++idCounter).toString(36)+'-'+Math.random().toString(36).slice(2,9)}
@@ -217,6 +217,8 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-session-open'))PracticeSession.open();
  if(b.id==='session-start')PracticeSession.start();
  if(b.id==='session-save')PracticeSession.save();
+ if(b.hasAttribute('data-session-repeat'))PracticeSession.prepareRepeat(b.dataset.sessionRepeat);
+ if(b.id==='session-history-more'){sessionHistoryLimit+=20;render()}
  if(b.hasAttribute('data-session-action'))PracticeSession.action(b.dataset.sessionAction);
  if(b.hasAttribute('data-go'))location.hash=b.dataset.go;
  if(b.id==='theme-toggle'){if(mutate(d=>{d.theme=resolveTheme()==='dark'?'light':'dark'})){applyTheme();if(page==='records')render()}}
@@ -251,7 +253,7 @@ document.addEventListener('click',async e=>{
 
  if(b.id==='export'){try{download(loadError?(localStorage.getItem(KEY)||'{}'):JSON.stringify(data,null,2),'MusicLab_Backup_'+today()+'.json');notify('백업 파일을 내보냈어요. 파일을 안전한 곳에 보관해 주세요.')}catch{notify('백업 파일을 만들지 못했어요. 브라우저 설정을 확인해 주세요.')}}
  if(b.id==='restore-previous'){
-  try{const raw=localStorage.getItem(PREVIOUS_KEY);if(!raw){notify('되돌릴 직전 사본이 없어요.');return}const previous=JSON.parse(raw);if(!valid(previous))throw Error();if(!confirm('현재 기록을 직전 저장 상태로 되돌릴까요?'))return;if(commit(previous,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();resetNote();render();notify('직전 저장 상태로 되돌렸어요.')}}catch{notify('직전 사본을 읽지 못했어요. 파일 백업을 사용해 주세요.')}
+  try{const raw=localStorage.getItem(PREVIOUS_KEY);if(!raw){notify('되돌릴 직전 사본이 없어요.');return}const previous=JSON.parse(raw);if(!valid(previous))throw Error();if(!confirm('현재 기록을 직전 저장 상태로 되돌릴까요?'))return;if(commit(previous,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;resetNote();render();notify('직전 저장 상태로 되돌렸어요.')}}catch{notify('직전 사본을 읽지 못했어요. 파일 백업을 사용해 주세요.')}
  }
  if(b.id==='check-update')await applyUpdate();
 });
@@ -264,7 +266,7 @@ document.addEventListener('change',async e=>{
  if(e.target.dataset.check){const id=e.target.dataset.check,checked=e.target.checked;if(!data.tasks.some(t=>t.id===id))return;mutate(d=>{const ids=(d.checks[today()]||[]).filter(x=>x!==id);if(checked)ids.push(id);d.checks[today()]=ids});render()}
  if(e.target.id==='import'){
   const input=e.target,file=input.files[0];if(!file)return;
-  try{if(file.size>5*1024*1024)throw Error();const incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(!confirm('현재 기록을 백업의 연습 '+incoming.tasks.length+'개, 노트 '+incoming.notes.length+'개로 교체할까요?'))return;if(commit(incoming,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();resetNote();render();notify('백업을 불러왔어요.')}}catch{notify('올바른 Music Lab 백업 파일이 아니에요. 기존 기록은 유지돼요.')}finally{input.value=''}
+  try{if(file.size>5*1024*1024)throw Error();const incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(!confirm('현재 기록을 백업의 연습 '+incoming.tasks.length+'개, 노트 '+incoming.notes.length+'개로 교체할까요?'))return;if(commit(incoming,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;resetNote();render();notify('백업을 불러왔어요.')}}catch{notify('올바른 Music Lab 백업 파일이 아니에요. 기존 기록은 유지돼요.')}finally{input.value=''}
  }
 });
 document.addEventListener('submit',e=>{
@@ -293,3 +295,4 @@ if('serviceWorker' in navigator){
  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
  navigator.serviceWorker.register('./sw.js').then(reg=>{updateRegistration=reg;if(reg.waiting)notify('새 버전이 있어요. 기록 → 업데이트 확인에서 적용해 주세요.');reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('새 버전이 준비됐어요. 기록 → 업데이트 확인에서 적용해 주세요.')})})}).catch(()=>notify('오프라인 준비에 실패했어요. 인터넷 연결 상태에서 다시 열어주세요.'));
 }
+
