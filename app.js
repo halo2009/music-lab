@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.20.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.21.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -14,7 +14,7 @@ function valid(d){
  const unique=xs=>new Set(xs).size===xs.length;
  const date=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const dt=new Date(s+'T12:00:00Z');return !Number.isNaN(dt.valueOf())&&dt.toISOString().slice(0,10)===s};
  const id=s=>text(s,100)&&/^[a-zA-Z0-9_-]+$/.test(s);
- return !!(d&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
+ return !!(d&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.favorite===undefined||typeof t.favorite==='boolean')&&(t.archived===undefined||typeof t.archived==='boolean')&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
 }
 let knownRaw=null;
 try{knownRaw=localStorage.getItem(KEY);if(knownRaw){const parsed=JSON.parse(knownRaw);if(!valid(parsed))throw Error('invalid');data=parsed}}catch(e){storageOK=false;loadError=true}
@@ -43,22 +43,28 @@ const menus=[['home','⌂','홈'],['vocal','♬','보컬'],['guitar','♧','기�
 const categoryNames={general:'공통',vocal:'보컬',guitar:'기타',theory:'이론·청음'};
 let taskFilter='all';
 const taskCategory=t=>t.category||'general';
-const scopedTasks=scope=>data.tasks.filter(t=>scope==='all'||taskCategory(t)===scope);
+
 let fretSelection=null;
 let guitarTab='practice',chordQuery='',chordRoot='all',chordFavoritesOnly=false,selectedChord='C';
 let page='home',tab=data.practiceSession?'run':'practice',draftNote={song:'',date:today(),text:''},editNoteId=null,taskOrigin=null;
 function navigation(){const html=menus.map(([id,icon,name])=>'<a href="#'+id+'" class="nav-link '+(page===id?'active':'')+'" '+(page===id?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+icon+'</span>'+name+'</a>').join('');document.querySelectorAll('nav').forEach(n=>n.innerHTML=html)}
 const done=()=>data.checks[today()]||[];
+
+const taskViews={};
+function taskView(scope){return taskViews[scope]||(taskViews[scope]={mode:'active',query:''})}
+const scopedTasks=(scope,includeArchived=false)=>data.tasks.filter(t=>(includeArchived||!t.archived)&&(scope==='all'||taskCategory(t)===scope));
+function visibleTasks(scope){const v=taskView(scope),q=v.query.trim().normalize('NFC').toLocaleLowerCase('ko-KR');return scopedTasks(scope,true).filter(t=>(v.mode==='archived'?!!t.archived:!t.archived)&&(v.mode!=='favorites'||t.favorite)&&(!q||t.title.normalize('NFC').toLocaleLowerCase('ko-KR').includes(q)))}
 function taskList(scope='all'){
- const tasks=scopedTasks(scope);
- if(!tasks.length)return '<div class="empty"><span class="empty-icon" aria-hidden="true">＋</span><b>아직 등록한 연습이 없어요.</b><br>분야를 골라 연습을 추가해 보세요.</div>';
- return tasks.map((t,i)=>'<div class="task"><input type="checkbox" id="t-'+escapeHTML(t.id)+'" data-check="'+escapeHTML(t.id)+'" '+(done().includes(t.id)?'checked':'')+'><label for="t-'+escapeHTML(t.id)+'" class="'+(done().includes(t.id)?'done':'')+'"><span class="category-tag">'+categoryNames[taskCategory(t)]+'</span>'+escapeHTML(t.title)+(t.detail?'<small>'+escapeHTML(t.detail)+'</small>':'')+(t.noteId?'<small class="source-tag">레슨 노트에서 만든 연습</small>':'')+'</label><button type="button" class="ghost" data-edit-task="'+escapeHTML(t.id)+'" aria-label="'+escapeHTML(t.title)+' 수정">수정</button><button type="button" class="ghost" data-up-task="'+escapeHTML(t.id)+'" data-scope="'+scope+'" '+(i===0?'disabled':'')+' aria-label="'+escapeHTML(t.title)+' 위로 이동">↑</button></div>').join('');
+ const tasks=visibleTasks(scope),view=taskView(scope);
+ if(!tasks.length)return '<div class="empty"><b>'+(view.query.trim()?'이름이 일치하는 연습이 없어요.':view.mode==='archived'?'보관한 연습이 없어요.':view.mode==='favorites'?'즐겨찾기한 연습이 없어요.':'등록된 연습이 없어요.')+'</b><br>'+(view.mode==='archived'?'보관한 항목은 수정에서 복원할 수 있어요.':'검색·목록 조건을 바꾸거나 새 연습을 추가해 보세요.')+'</div>';
+ return tasks.map((t,i)=>'<div class="task">'+(!t.archived?'<input type="checkbox" id="t-'+escapeHTML(t.id)+'" data-check="'+escapeHTML(t.id)+'" '+(done().includes(t.id)?'checked':'')+'>':'<span class="archived-mark" aria-hidden="true">▣</span>')+'<label '+(!t.archived?'for="t-'+escapeHTML(t.id)+'"':'')+' class="'+(!t.archived&&done().includes(t.id)?'done':'')+'"><span class="category-tag">'+categoryNames[taskCategory(t)]+'</span>'+(t.favorite?'<span class="task-favorite-mark" aria-label="즐겨찾기">★ </span>':'')+escapeHTML(t.title)+(t.detail?'<small>'+escapeHTML(t.detail)+'</small>':'')+(t.archived?'<small>보관 중 · 수정에서 보관 체크를 해제하면 복원돼요.</small>':'')+(t.noteId?'<small class="source-tag">레슨 노트에서 만든 연습</small>':'')+'</label><button type="button" class="ghost" data-edit-task="'+escapeHTML(t.id)+'" aria-label="'+escapeHTML(t.title)+' 수정">'+(t.archived?'수정·복원':'수정')+'</button>'+(!t.archived?'<button type="button" class="ghost" data-up-task="'+escapeHTML(t.id)+'" data-scope="'+scope+'" '+(i===0?'disabled':'')+' aria-label="'+escapeHTML(t.title)+' 위로 이동">↑</button>':'')+'</div>').join('');
 }
+function taskResults(scope){const tasks=visibleTasks(scope),count=tasks.filter(t=>!t.archived&&done().includes(t.id)).length;return '<p class="muted" role="status">표시된 연습 '+tasks.length+'개'+(taskView(scope).mode==='archived'?' · 지난 기록은 유지돼요.':' · 오늘 완료 '+count+'개')+'</p>'+taskList(scope)}
 function taskPanel(scope='all'){
- const selected=scope==='all'?taskFilter:scope,tasks=scopedTasks(selected),count=tasks.filter(t=>done().includes(t.id)).length;
+ const selected=scope==='all'?taskFilter:scope,view=taskView(selected);
  const title=scope==='all'?'오늘의 연습':categoryNames[scope]+' 연습';
  const filters=scope==='all'?'<div class="task-filters" aria-label="연습 분야">'+[['all','전체'],...Object.entries(categoryNames)].map(([id,name])=>'<button type="button" data-filter="'+id+'" aria-pressed="'+(taskFilter===id)+'" class="'+(taskFilter===id?'active':'')+'">'+name+'</button>').join('')+'</div>':'';
- return '<section class="panel"><div class="panel-head"><h2>'+title+'</h2><button type="button" data-add-task data-category="'+(selected==='all'?'general':selected)+'">＋ 연습 추가</button></div>'+filters+'<button type="button" class="session-launch" data-session-open>선택해서 연습 진행 →</button><span class="muted">'+count+' / '+tasks.length+'개 완료 · 체크는 날짜별로 기록돼요</span><div class="progress"><span style="width:'+(tasks.length?count/tasks.length*100:0)+'%"></span></div>'+taskList(selected)+(scope!=='all'?'<a class="all-practice" href="#home">전체 연습 관리 →</a>':'')+'</section>';
+ return '<section class="panel"><div class="panel-head"><h2>'+title+'</h2><button type="button" data-add-task data-category="'+(selected==='all'?'general':selected)+'">＋ 연습 추가</button></div>'+filters+'<div class="task-library-controls"><label class="field">이름 검색<input type="search" maxlength="150" data-task-search="'+selected+'" value="'+escapeHTML(view.query)+'" placeholder="연습 이름으로 찾기"></label><label class="field">목록<select data-task-view="'+selected+'">'+[['active','내 연습'],['favorites','즐겨찾기'],['archived','보관함']].map(([id,name])=>'<option value="'+id+'" '+(view.mode===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label></div><p class="task-library-hint muted">수정에서 즐겨찾기와 보관 여부를 정할 수 있어요.</p><button type="button" class="session-launch" data-session-open>선택해서 연습 진행 →</button><div id="task-results" data-task-results="'+selected+'">'+taskResults(selected)+'</div>'+(scope!=='all'?'<a class="all-practice" href="#home">전체 연습 관리 →</a>':'')+'</section>';
 }
 function tool(href,icon,title,desc){return '<a class="tool" href="'+href+'"><span class="tool-icon" aria-hidden="true">'+icon+'</span><b>'+title+'</b><span>'+desc+'</span></a>'}
 function home(){return '<section class="hero"><div><span class="eyebrow blue">YOUR DAILY PRACTICE</span><h2>오늘도 나만의 속도로,<br>음악에 한 걸음 더.</h2><p>작은 연습이 모여 내일의 소리가 됩니다.</p><button class="primary" data-go="vocal">보컬 살펴보기 →</button></div><div class="hero-art" aria-hidden="true">♫</div></section><div class="grid"><div>'+taskPanel()+'</div><div><section class="panel"><h2>빠른 시작</h2><p>자주 사용하는 연습 도구</p><div class="tool-grid">'+tool('#guitar','↗','크로매틱','패턴과 속도 기록')+tool('#vocal-notes','✎','레슨 노트','피드백 정리')+'</div></section><section class="panel"><span class="eyebrow">MY NOTES</span><h2 style="margin-top:12px">쌓여가는 연습의 흔적</h2><div class="metric">'+data.notes.length+'<span class="muted"> 개의 레슨 노트</span></div><p>기록은 이 기기에 보관돼요.<br>중요한 기록은 파일로 백업해 주세요.</p><a class="button-link" href="#records">기록과 백업 보기</a></section></div></div>'}
@@ -160,6 +166,7 @@ function openTask(task=null,note=null,category='general'){
  taskOrigin=note?.id||task?.noteId||null;
  const editor=$('#task-editor'),form=$('#task-form');form.reset();delete form.dataset.dirty;
  $('#task-id').value=task?.id||'';$('#task-title').value=task?.title||'';$('#task-detail').value=task?.detail||(note?'곡: '+note.song:'');$('#task-category').value=task?taskCategory(task):note?'vocal':category;
+ $('#task-favorite').checked=!!task?.favorite;$('#task-archived').checked=!!task?.archived;
  $('#task-editor-title').textContent=task?'연습 수정':'새 연습';$('#remove-task').hidden=!task;$('#task-error').hidden=true;editor.hidden=false;editor.scrollIntoView({behavior:'smooth',block:'start'});$('#task-title').focus();return true;
 }
 function closeTask(){const form=$('#task-form');if(form.dataset.dirty==='true'&&!confirm('입력 중인 내용을 닫을까요?'))return;delete form.dataset.dirty;$('#task-editor').hidden=true}
@@ -170,9 +177,10 @@ function saveTask(){
   const title=$('#task-title').value.trim(),detail=$('#task-detail').value.trim(),category=$('#task-category').value;
   if(!title){taskError('연습 이름을 입력해 주세요.');$('#task-title').focus();return}
   if(!Object.prototype.hasOwnProperty.call(categoryNames,category)){taskError('연습 분야를 선택해 주세요.');return}
-  const id=$('#task-id').value||newId(),task={id,title,detail,category};if(taskOrigin)task.noteId=taskOrigin;
+  const id=$('#task-id').value||newId(),task={id,title,detail,category,favorite:!!$('#task-favorite').checked,archived:!!$('#task-archived').checked};if(taskOrigin)task.noteId=taskOrigin;
   if(!mutate(d=>{const i=d.tasks.findIndex(t=>t.id===id);if(i>=0)d.tasks[i]=task;else d.tasks.push(task)})){taskError('저장하지 못했어요. 입력은 남아 있어요. 화면의 저장 안내를 확인해 주세요.');return}
   delete form.dataset.dirty;$('#task-editor').hidden=true;
+  const view=taskView(category);view.query='';view.mode=task.archived?'archived':view.mode==='favorites'&&task.favorite?'favorites':'active';const all=taskView('all');all.query='';all.mode=task.archived?'archived':'active';
   if(page==='home'&&taskFilter!=='all')taskFilter=category;
   render();notify('연습을 저장했어요.');
  }catch(error){taskError('저장 중 오류가 발생했어요. 입력은 유지돼요. 기록 화면에서 앱 버전을 확인해 알려주세요.')}
@@ -206,6 +214,7 @@ async function applyUpdate(){
 }
 
 document.addEventListener('input',e=>{
+ if(e.target.dataset.taskSearch){const scope=e.target.dataset.taskSearch;taskView(scope).query=e.target.value.slice(0,150);$('#task-results').innerHTML=taskResults(scope)}
  if(e.target.dataset.sessionFeedback==='note')PracticeSession.setFeedback('note',e.target.value);
  if(e.target.id==='chord-search'){chordQuery=e.target.value;$('#chord-results').innerHTML=chordResults()}
 
@@ -242,7 +251,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='save-task')saveTask();
  if(b.hasAttribute('data-edit-task'))openTask(data.tasks.find(t=>t.id===b.dataset.editTask));
  if(b.hasAttribute('data-note-task'))openTask(null,data.notes.find(n=>n.id===b.dataset.noteTask));
- if(b.hasAttribute('data-up-task')){const list=scopedTasks(b.dataset.scope||'all'),index=list.findIndex(t=>t.id===b.dataset.upTask);if(index>0){const first=data.tasks.findIndex(t=>t.id===list[index].id),second=data.tasks.findIndex(t=>t.id===list[index-1].id);if(mutate(d=>{[d.tasks[first],d.tasks[second]]=[d.tasks[second],d.tasks[first]]}))render()}}
+ if(b.hasAttribute('data-up-task')){const list=visibleTasks(b.dataset.scope||'all'),index=list.findIndex(t=>t.id===b.dataset.upTask);if(index>0){const first=data.tasks.findIndex(t=>t.id===list[index].id),second=data.tasks.findIndex(t=>t.id===list[index-1].id);if(mutate(d=>{[d.tasks[first],d.tasks[second]]=[d.tasks[second],d.tasks[first]]}))render()}}
  if(b.id==='close-task'||b.id==='cancel-task')closeTask();
  if(b.id==='remove-task'&&confirm('이 연습을 삭제할까요? 지난 날짜의 완료 개수는 남아요.')){const id=$('#task-id').value;if(mutate(d=>{d.tasks=d.tasks.filter(t=>t.id!==id)})){$('#task-editor').hidden=true;render();notify('연습을 삭제했어요.')}}
  if(b.hasAttribute('data-edit-note')){if(noteDirty()&&!confirm('작성 중인 내용을 바꾸고 이 노트를 수정할까요?'))return;const n=data.notes.find(n=>n.id===b.dataset.editNote);if(n){editNoteId=n.id;draftNote={song:n.song,date:n.date,text:n.text};render();$('#note-form input').focus()}}
@@ -258,12 +267,13 @@ document.addEventListener('click',async e=>{
  if(b.id==='check-update')await applyUpdate();
 });
 document.addEventListener('change',async e=>{
+ if(e.target.dataset.taskView&&['active','favorites','archived'].includes(e.target.value)){taskView(e.target.dataset.taskView).mode=e.target.value;render()}
  if(e.target.dataset.sessionPick){PracticeSession.setPick(e.target.dataset.sessionPick,e.target.checked);render()}
  if(e.target.dataset.sessionGoal){PracticeSession.setGoal(e.target.dataset.sessionGoal,e.target.value);render()}
  if(e.target.id==='session-scope'&&['all','general','vocal','guitar','theory'].includes(e.target.value)){sessionScope=e.target.value;render()}
  if(['effort','connection'].includes(e.target.dataset.sessionFeedback))PracticeSession.setFeedback(e.target.dataset.sessionFeedback,e.target.value);
 
- if(e.target.dataset.check){const id=e.target.dataset.check,checked=e.target.checked;if(!data.tasks.some(t=>t.id===id))return;mutate(d=>{const ids=(d.checks[today()]||[]).filter(x=>x!==id);if(checked)ids.push(id);d.checks[today()]=ids});render()}
+ if(e.target.dataset.check){const id=e.target.dataset.check,checked=e.target.checked;if(!data.tasks.some(t=>t.id===id&&!t.archived))return;mutate(d=>{const ids=(d.checks[today()]||[]).filter(x=>x!==id);if(checked)ids.push(id);d.checks[today()]=ids});render()}
  if(e.target.id==='import'){
   const input=e.target,file=input.files[0];if(!file)return;
   try{if(file.size>5*1024*1024)throw Error();const incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(!confirm('현재 기록을 백업의 연습 '+incoming.tasks.length+'개, 노트 '+incoming.notes.length+'개로 교체할까요?'))return;if(commit(incoming,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;resetNote();render();notify('백업을 불러왔어요.')}}catch{notify('올바른 Music Lab 백업 파일이 아니에요. 기존 기록은 유지돼요.')}finally{input.value=''}

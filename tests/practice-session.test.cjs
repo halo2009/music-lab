@@ -107,7 +107,7 @@ const partial=setup(reviewRaw);
 partial.run('mutate(d=>{d.tasks=d.tasks.filter(x=>x.id!=="b")})');
 assert.equal(partial.run('PracticeSession.prepareRepeat("new")'),true);
 assert.equal(partial.run('PracticeSession.selected().length'),1);
-assert.match(partial.elements.get('#notice').textContent,/삭제된 1개/);
+assert.match(partial.elements.get('#notice').textContent,/삭제·보관된 1개/);
 partial.run('mutate(d=>{d.tasks=[]})');
 const selectionBefore=partial.run('JSON.stringify([...sessionSelection])');
 assert.equal(partial.run('PracticeSession.prepareRepeat("old")'),false);

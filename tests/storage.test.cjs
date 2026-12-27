@@ -186,3 +186,4 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(wheelMarkup.run("(fretboardView().match(/data-fret-setting=/g)||[]).length"),0,'settings never open a choice list');
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
