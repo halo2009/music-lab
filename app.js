@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.21.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.22.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -14,7 +14,7 @@ function valid(d){
  const unique=xs=>new Set(xs).size===xs.length;
  const date=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const dt=new Date(s+'T12:00:00Z');return !Number.isNaN(dt.valueOf())&&dt.toISOString().slice(0,10)===s};
  const id=s=>text(s,100)&&/^[a-zA-Z0-9_-]+$/.test(s);
- return !!(d&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.favorite===undefined||typeof t.favorite==='boolean')&&(t.archived===undefined||typeof t.archived==='boolean')&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
+ return !!(d&&(d.practiceSets===undefined||PracticeSets.valid(d.practiceSets))&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.favorite===undefined||typeof t.favorite==='boolean')&&(t.archived===undefined||typeof t.archived==='boolean')&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
 }
 let knownRaw=null;
 try{knownRaw=localStorage.getItem(KEY);if(knownRaw){const parsed=JSON.parse(knownRaw);if(!valid(parsed))throw Error('invalid');data=parsed}}catch(e){storageOK=false;loadError=true}
@@ -207,13 +207,14 @@ async function applyUpdate(){
   if(v.version===VERSION&&!updateRegistration?.waiting){notify('최신 버전이에요.');return}
   const waiting=updateRegistration?await waitForUpdate(updateRegistration):null;
   if(!waiting&&updateRegistration){notify('업데이트 파일을 준비 중이에요. 잠시 후 다시 확인해 주세요.');return}
-  if(PracticeSession.unsaved()||noteDirty()||(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true')){notify('작성 중인 내용을 먼저 저장하거나 취소해 주세요. 저장 후 업데이트를 적용할 수 있어요.');return}
+  if(PracticeSets.unsaved()||PracticeSession.unsaved()||noteDirty()||(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true')){notify('작성 중인 내용을 먼저 저장하거나 취소해 주세요. 저장 후 업데이트를 적용할 수 있어요.');return}
   if(waiting)waiting.postMessage({type:'ACTIVATE_UPDATE'});else location.reload();
  }catch{notify('업데이트를 준비하지 못했어요. 기존 버전과 기록은 유지돼요. 잠시 후 다시 확인해 주세요.')}
  finally{if(button){button.disabled=false;button.textContent='업데이트 확인'}}
 }
 
 document.addEventListener('input',e=>{
+ if(e.target.id==='practice-set-name'){setDraft.name=e.target.value.slice(0,60);setDraft.dirty=true}
  if(e.target.dataset.taskSearch){const scope=e.target.dataset.taskSearch;taskView(scope).query=e.target.value.slice(0,150);$('#task-results').innerHTML=taskResults(scope)}
  if(e.target.dataset.sessionFeedback==='note')PracticeSession.setFeedback('note',e.target.value);
  if(e.target.id==='chord-search'){chordQuery=e.target.value;$('#chord-results').innerHTML=chordResults()}
@@ -224,6 +225,12 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-session-open'))PracticeSession.open();
+ if(b.id==='practice-set-save')PracticeSets.save();
+ if(b.id==='practice-set-cancel'){PracticeSets.reset();render()}
+ if(b.hasAttribute('data-set-load'))PracticeSets.load(b.dataset.setLoad);
+ if(b.hasAttribute('data-set-edit'))PracticeSets.load(b.dataset.setEdit,true);
+ if(b.hasAttribute('data-set-archive'))PracticeSets.archive(b.dataset.setArchive,true);
+ if(b.hasAttribute('data-set-restore'))PracticeSets.archive(b.dataset.setRestore,false);
  if(b.id==='session-start')PracticeSession.start();
  if(b.id==='session-save')PracticeSession.save();
  if(b.hasAttribute('data-session-repeat'))PracticeSession.prepareRepeat(b.dataset.sessionRepeat);
@@ -262,7 +269,7 @@ document.addEventListener('click',async e=>{
 
  if(b.id==='export'){try{download(loadError?(localStorage.getItem(KEY)||'{}'):JSON.stringify(data,null,2),'MusicLab_Backup_'+today()+'.json');notify('백업 파일을 내보냈어요. 파일을 안전한 곳에 보관해 주세요.')}catch{notify('백업 파일을 만들지 못했어요. 브라우저 설정을 확인해 주세요.')}}
  if(b.id==='restore-previous'){
-  try{const raw=localStorage.getItem(PREVIOUS_KEY);if(!raw){notify('되돌릴 직전 사본이 없어요.');return}const previous=JSON.parse(raw);if(!valid(previous))throw Error();if(!confirm('현재 기록을 직전 저장 상태로 되돌릴까요?'))return;if(commit(previous,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;resetNote();render();notify('직전 저장 상태로 되돌렸어요.')}}catch{notify('직전 사본을 읽지 못했어요. 파일 백업을 사용해 주세요.')}
+  try{const raw=localStorage.getItem(PREVIOUS_KEY);if(!raw){notify('되돌릴 직전 사본이 없어요.');return}const previous=JSON.parse(raw);if(!valid(previous))throw Error();if(!confirm('현재 기록을 직전 저장 상태로 되돌릴까요?'))return;if(commit(previous,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;PracticeSets.reset();resetNote();render();notify('직전 저장 상태로 되돌렸어요.')}}catch{notify('직전 사본을 읽지 못했어요. 파일 백업을 사용해 주세요.')}
  }
  if(b.id==='check-update')await applyUpdate();
 });
@@ -276,7 +283,7 @@ document.addEventListener('change',async e=>{
  if(e.target.dataset.check){const id=e.target.dataset.check,checked=e.target.checked;if(!data.tasks.some(t=>t.id===id&&!t.archived))return;mutate(d=>{const ids=(d.checks[today()]||[]).filter(x=>x!==id);if(checked)ids.push(id);d.checks[today()]=ids});render()}
  if(e.target.id==='import'){
   const input=e.target,file=input.files[0];if(!file)return;
-  try{if(file.size>5*1024*1024)throw Error();const incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(!confirm('현재 기록을 백업의 연습 '+incoming.tasks.length+'개, 노트 '+incoming.notes.length+'개로 교체할까요?'))return;if(commit(incoming,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;resetNote();render();notify('백업을 불러왔어요.')}}catch{notify('올바른 Music Lab 백업 파일이 아니에요. 기존 기록은 유지돼요.')}finally{input.value=''}
+  try{if(file.size>5*1024*1024)throw Error();const incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(!confirm('현재 기록을 백업의 연습 '+incoming.tasks.length+'개, 노트 '+incoming.notes.length+'개로 교체할까요?'))return;if(commit(incoming,{recover:true})){sessionFeedbackBuffer=null;sessionSelection=new Map();sessionRepeatSource=null;PracticeSets.reset();resetNote();render();notify('백업을 불러왔어요.')}}catch{notify('올바른 Music Lab 백업 파일이 아니에요. 기존 기록은 유지돼요.')}finally{input.value=''}
  }
 });
 document.addEventListener('submit',e=>{
@@ -295,9 +302,9 @@ document.addEventListener('submit',e=>{
  }
 
 });
-window.addEventListener('beforeunload',e=>{if(PracticeSession.unsaved()||noteDirty()||(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true')){e.preventDefault();e.returnValue=''}});
-window.addEventListener('storage',e=>{if(e.key===KEY){if(!PracticeSession.unsaved()&&!noteDirty()&&!!$('#task-editor').hidden){try{const next=e.newValue?JSON.parse(e.newValue):emptyData();if(!valid(next))throw Error();knownRaw=e.newValue;data=next;storageOK=true;loadError=false;render();notify('다른 창의 기록 변경을 반영했어요.')}catch{storageOK=false;notify('다른 창에서 저장 데이터가 바뀌었어요. 새로고침해 주세요.')}}else notify('다른 창에서 기록이 바뀌었어요. 입력을 복사하고 새로고침해 주세요.')}});
-let visibleDay=today();window.addEventListener('focus',()=>{if(visibleDay!==today()){visibleDay=today();if(!PracticeSession.unsaved()&&!noteDirty()&&!!$('#task-editor').hidden)render()}});
+window.addEventListener('beforeunload',e=>{if(PracticeSets.unsaved()||PracticeSession.unsaved()||noteDirty()||(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true')){e.preventDefault();e.returnValue=''}});
+window.addEventListener('storage',e=>{if(e.key===KEY){if(!PracticeSets.unsaved()&&!PracticeSession.unsaved()&&!noteDirty()&&!!$('#task-editor').hidden){try{const next=e.newValue?JSON.parse(e.newValue):emptyData();if(!valid(next))throw Error();knownRaw=e.newValue;data=next;storageOK=true;loadError=false;render();notify('다른 창의 기록 변경을 반영했어요.')}catch{storageOK=false;notify('다른 창에서 저장 데이터가 바뀌었어요. 새로고침해 주세요.')}}else notify('다른 창에서 기록이 바뀌었어요. 입력을 복사하고 새로고침해 주세요.')}});
+let visibleDay=today();window.addEventListener('focus',()=>{if(visibleDay!==today()){visibleDay=today();if(!PracticeSets.unsaved()&&!PracticeSession.unsaved()&&!noteDirty()&&!!$('#task-editor').hidden)render()}});
 window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change',()=>{if((data.theme||'system')==='system')applyTheme()});
 window.addEventListener('hashchange',render);render();
 if(loadError)notify('기존 데이터를 읽지 못했어요. 기록 화면에서 원본을 백업해 주세요.');
@@ -305,4 +312,3 @@ if('serviceWorker' in navigator){
  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
  navigator.serviceWorker.register('./sw.js').then(reg=>{updateRegistration=reg;if(reg.waiting)notify('새 버전이 있어요. 기록 → 업데이트 확인에서 적용해 주세요.');reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('새 버전이 준비됐어요. 기록 → 업데이트 확인에서 적용해 주세요.')})})}).catch(()=>notify('오프라인 준비에 실패했어요. 인터넷 연결 상태에서 다시 열어주세요.'));
 }
-
