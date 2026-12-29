@@ -37,6 +37,8 @@ jobs:
           node tests/practice-sets.test.cjs
           node tests/lesson-links.test.cjs
           node tests/metronome.test.cjs
+          node tests/metronome-audio.test.cjs
+          node tests/practice-tempo.test.cjs
           node tests/update.test.cjs
           node tests/chords.test.cjs
           node tests/fretboard.test.cjs

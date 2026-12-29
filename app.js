@@ -1,11 +1,12 @@
 'use strict';
-const VERSION='0.23.1',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.24.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const emptyData=()=>({schemaVersion:1,tasks:[],notes:[],checks:{},bpm:80,pattern:'1234',bestBpm:null,lastPage:'home'});
 let data=emptyData(),storageOK=true,loadError=false;
 function validPattern(value){return typeof value==='string'&&/^[1-4]{4}$/.test(value)&&new Set(value).size===4}
+function validTempo(m){return !!(m&&Number.isInteger(m.bpm)&&m.bpm>=30&&m.bpm<=240&&[2,3,4].includes(m.beats)&&[1,2,3,4].includes(m.subdivision))}
 function validGuitarSettings(g){return g&&Number.isInteger(g.startFret)&&Number.isInteger(g.endFret)&&g.startFret>=1&&g.endFret<=21&&g.startFret<=g.endFret&&['up','down','round'].includes(g.direction)&&[1,2,3,4].includes(g.subdivision)&&Array.isArray(g.patterns)&&g.patterns.length<=24&&new Set(g.patterns).size===g.patterns.length&&g.patterns.every(validPattern)}
 function guitarSettings(){return {...(data.guitarSettings||{subdivision:1,patterns:['1234','1243','1432']}),startFret:1,endFret:12,direction:'round'}}
 function fretRoute(g){const up=Array.from({length:g.endFret-g.startFret+1},(_,i)=>g.startFret+i);return g.direction==='down'?up.reverse():g.direction==='round'?[...up,...up.slice(0,-1).reverse()]:up}
@@ -14,7 +15,7 @@ function valid(d){
  const unique=xs=>new Set(xs).size===xs.length;
  const date=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const dt=new Date(s+'T12:00:00Z');return !Number.isNaN(dt.valueOf())&&dt.toISOString().slice(0,10)===s};
  const id=s=>text(s,100)&&/^[a-zA-Z0-9_-]+$/.test(s);
- return !!(d&&(d.practiceSets===undefined||PracticeSets.valid(d.practiceSets))&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.favorite===undefined||typeof t.favorite==='boolean')&&(t.archived===undefined||typeof t.archived==='boolean')&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
+ return !!(d&&(d.metroSound===undefined||(d.metroSound&&typeof d.metroSound.enabled==='boolean'&&Number.isInteger(d.metroSound.volume)&&d.metroSound.volume>=0&&d.metroSound.volume<=100))&&(d.practiceSets===undefined||PracticeSets.valid(d.practiceSets))&&(d.practiceSession===undefined||PracticeSession.validDraft(d.practiceSession))&&(d.practiceSessions===undefined||PracticeSession.validHistory(d.practiceSessions))&&(d.theme===undefined||['system','light','dark'].includes(d.theme))&&(d.fretboard===undefined||FretboardTheory.valid(d.fretboard))&&(d.favoriteChords===undefined||(Array.isArray(d.favoriteChords)&&d.favoriteChords.length<=100&&new Set(d.favoriteChords).size===d.favoriteChords.length&&d.favoriteChords.every(c=>typeof c==='string'&&/^[A-G](?:maj7|m7|7|m)?$/.test(c))))&&(d.guitarSettings===undefined||validGuitarSettings(d.guitarSettings))&&(d.guitarBests===undefined||(d.guitarBests&&typeof d.guitarBests==='object'&&!Array.isArray(d.guitarBests)&&Object.entries(d.guitarBests).every(([key,bpm])=>{const [p,s]=key.split(':');return key===p+':'+s&&validPattern(p)&&['1','2','3','4'].includes(s)&&Number.isInteger(bpm)&&bpm>=30&&bpm<=240})))&&(d.metronome===undefined||(d.metronome&&Number.isInteger(d.metronome.bpm)&&d.metronome.bpm>=30&&d.metronome.bpm<=240&&[2,3,4].includes(d.metronome.beats)&&[1,2,3,4].includes(d.metronome.subdivision)))&&d.schemaVersion===1&&Array.isArray(d.tasks)&&d.tasks.length<=2000&&d.tasks.every(t=>t&&id(t.id)&&text(t.title,150)&&t.title.trim()&&text(t.detail,1000)&&(t.favorite===undefined||typeof t.favorite==='boolean')&&(t.archived===undefined||typeof t.archived==='boolean')&&(t.tempo===undefined||validTempo(t.tempo))&&(t.noteId===undefined||id(t.noteId))&&(t.category===undefined||['vocal','guitar','theory','general'].includes(t.category)))&&unique(d.tasks.map(t=>t.id))&&Array.isArray(d.notes)&&d.notes.length<=5000&&d.notes.every(n=>n&&id(n.id)&&text(n.song,150)&&n.song.trim()&&text(n.text,10000)&&date(n.date))&&unique(d.notes.map(n=>n.id))&&d.checks&&typeof d.checks==='object'&&!Array.isArray(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&Array.isArray(v)&&v.every(id)&&unique(v))&&Number.isInteger(d.bpm)&&d.bpm>=30&&d.bpm<=240&&validPattern(d.pattern)&&(d.bestBpm===null||(Number.isInteger(d.bestBpm)&&d.bestBpm>=30&&d.bestBpm<=240))&&['home','vocal','guitar','theory','records'].includes(d.lastPage));
 }
 let knownRaw=null;
 try{knownRaw=localStorage.getItem(KEY);if(knownRaw){const parsed=JSON.parse(knownRaw);if(!valid(parsed))throw Error('invalid');data=parsed}}catch(e){storageOK=false;loadError=true}
@@ -168,6 +169,7 @@ function openTask(task=null,note=null,category='general'){
  taskOrigin=note?.id||task?.noteId||null;
  const editor=$('#task-editor'),form=$('#task-form');form.reset();delete form.dataset.dirty;
  $('#task-id').value=task?.id||'';$('#task-title').value=task?.title||'';$('#task-detail').value=task?.detail||(note?'곡: '+note.song:'');$('#task-category').value=task?taskCategory(task):note?'vocal':category;
+ const tempo=task?.tempo||{bpm:80,beats:4,subdivision:1};$('#task-tempo-enabled').checked=!!task?.tempo;$('#task-tempo-bpm').value=String(tempo.bpm);$('#task-tempo-beats').value=String(tempo.beats);$('#task-tempo-subdivision').value=String(tempo.subdivision);for(const name of ['bpm','beats','subdivision'])$('#task-tempo-'+name).disabled=!task?.tempo;
  $('#task-note').innerHTML=taskNoteOptions(taskOrigin);$('#task-note').value=taskOrigin||'';taskNotePreview();
  $('#task-favorite').checked=!!task?.favorite;$('#task-archived').checked=!!task?.archived;
  $('#task-editor-title').textContent=task?'연습 수정':'새 연습';$('#remove-task').hidden=!task;$('#task-error').hidden=true;editor.hidden=false;editor.scrollIntoView({behavior:'smooth',block:'start'});$('#task-title').focus();return true;
@@ -180,7 +182,7 @@ function saveTask(){
   const title=$('#task-title').value.trim(),detail=$('#task-detail').value.trim(),category=$('#task-category').value;
   if(!title){taskError('연습 이름을 입력해 주세요.');$('#task-title').focus();return}
   if(!Object.prototype.hasOwnProperty.call(categoryNames,category)){taskError('연습 분야를 선택해 주세요.');return}
-  const id=$('#task-id').value||newId(),task={id,title,detail,category,favorite:!!$('#task-favorite').checked,archived:!!$('#task-archived').checked};const noteId=$('#task-note').value;if(noteId&&!data.notes.some(n=>n.id===noteId)&&noteId!==taskOrigin){taskError('연결할 레슨 노트를 다시 선택해 주세요.');return}if(noteId)task.noteId=noteId;
+  const id=$('#task-id').value||newId(),task={id,title,detail,category,favorite:!!$('#task-favorite').checked,archived:!!$('#task-archived').checked};if($('#task-tempo-enabled').checked){const tempo={bpm:Number($('#task-tempo-bpm').value),beats:Number($('#task-tempo-beats').value),subdivision:Number($('#task-tempo-subdivision').value)};if(!validTempo(tempo)){taskError('메트로놈 속도는 30~240 BPM, 박자와 세분박을 확인해 주세요.');return}task.tempo=tempo}const noteId=$('#task-note').value;if(noteId&&!data.notes.some(n=>n.id===noteId)&&noteId!==taskOrigin){taskError('연결할 레슨 노트를 다시 선택해 주세요.');return}if(noteId)task.noteId=noteId;
   if(!mutate(d=>{const i=d.tasks.findIndex(t=>t.id===id);if(i>=0)d.tasks[i]=task;else d.tasks.push(task)})){taskError('저장하지 못했어요. 입력은 남아 있어요. 화면의 저장 안내를 확인해 주세요.');return}
   delete form.dataset.dirty;$('#task-editor').hidden=true;
   const view=taskView(category);view.query='';view.mode=task.archived?'archived':view.mode==='favorites'&&task.favorite?'favorites':'active';const all=taskView('all');all.query='';all.mode=task.archived?'archived':'active';
@@ -234,6 +236,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-set-edit'))PracticeSets.load(b.dataset.setEdit,true);
  if(b.hasAttribute('data-set-archive'))PracticeSets.archive(b.dataset.setArchive,true);
  if(b.hasAttribute('data-set-restore'))PracticeSets.archive(b.dataset.setRestore,false);
+ if(b.hasAttribute('data-session-metro'))PracticeSession.openMetro();
  if(b.id==='session-start')PracticeSession.start();
  if(b.id==='session-save')PracticeSession.save();
  if(b.hasAttribute('data-session-repeat'))PracticeSession.prepareRepeat(b.dataset.sessionRepeat);
@@ -277,6 +280,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='check-update')await applyUpdate();
 });
 document.addEventListener('change',async e=>{
+ if(e.target.id==='task-tempo-enabled'){for(const name of ['bpm','beats','subdivision'])$('#task-tempo-'+name).disabled=!e.target.checked;$('#task-form').dataset.dirty='true'}
  if(e.target.id==='task-note'){$('#task-form').dataset.dirty='true';taskNotePreview()}
  if(e.target.dataset.taskView&&['active','favorites','archived'].includes(e.target.value)){taskView(e.target.dataset.taskView).mode=e.target.value;render()}
  if(e.target.dataset.sessionPick){PracticeSession.setPick(e.target.dataset.sessionPick,e.target.checked);render()}

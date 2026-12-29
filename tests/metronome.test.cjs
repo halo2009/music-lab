@@ -2,7 +2,7 @@ const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('no
 const elements=new Map(),events={},frames=new Map();let now=0,frameId=0,persisted=null,allowSave=true;
 const el=()=>({textContent:'',innerHTML:'',hidden:true,disabled:false,handlers:{},attributes:{},classList:{add(){},remove(){}},addEventListener(n,f){this.handlers[n]=f},setAttribute(k,v){this.attributes[k]=v},focus(){},scrollIntoView(){}});
 const get=s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)};
-const context={console,Math,Number,String,Array,Object,Date,data:{},fretChoice:()=>'<div role="spinbutton"></div>',wheelOptions:()=>[],performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++frameId,f);return frameId},cancelAnimationFrame:id=>frames.delete(id),mutate:fn=>{if(!allowSave)return false;fn(context.data);persisted=JSON.stringify(context.data);return true},document:{hidden:false,querySelector:get,querySelectorAll:()=>[],addEventListener:(n,f)=>events[n]=f},window:{addEventListener:(n,f)=>events[n]=f}};
+const context={console,Math,Number,String,Array,Object,Date,clearTimeout(){},data:{metroSound:{enabled:false,volume:25}},fretChoice:()=>'<div role="spinbutton"></div>',wheelOptions:()=>[],performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++frameId,f);return frameId},cancelAnimationFrame:id=>frames.delete(id),mutate:fn=>{if(!allowSave)return false;fn(context.data);persisted=JSON.stringify(context.data);return true},document:{hidden:false,querySelector:get,querySelectorAll:()=>[],addEventListener:(n,f)=>events[n]=f},window:{addEventListener:(n,f)=>events[n]=f}};
 vm.createContext(context);vm.runInContext(readFileSync('metronome.js','utf8'),context);
 const run=s=>vm.runInContext(s,context);
 assert.equal(run('MetroTiming.step(999,60,1)'),0);assert.equal(run('MetroTiming.step(1000,60,1)'),1);assert.equal(run('MetroTiming.step(60000,120,4)'),480);assert.equal(run('MetroTiming.position(11,4,3).sub'),2);assert.equal(run('MetroTiming.tapBpm([0,500,1000,1500])'),120);
@@ -18,3 +18,4 @@ allowSave=false;assert.equal(setting('bpm',90),false);assert.equal(context.data.
 allowSave=true;assert.equal(setting('bpm',90),true);
 now+=500;get('#metro-tap').handlers.click();now+=500;get('#metro-tap').handlers.click();assert.equal(context.data.metronome.bpm,120);
 console.log('Metronome checks passed: timing, shared wheel settings, locked playback, failed-save rollback, tap tempo and background stop.');
+
