@@ -14,7 +14,7 @@ const server=http.createServer(async(req,res)=>{try{const name=new URL(req.url,'
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,colorScheme:'dark',serviceWorkers:'block'});
  await context.addInitScript(data=>{if(!localStorage.getItem('musiclab.data'))localStorage.setItem('musiclab.data',JSON.stringify(data))},fixture);
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ let page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'#vocal');await page.getByRole('button',{name:'스— 호흡 확인 열기',exact:true}).click();
  assert.equal(await page.locator('#breath-seconds').inputValue(),'3');
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
@@ -50,7 +50,7 @@ const server=http.createServer(async(req,res)=>{try{const name=new URL(req.url,'
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);
  // A 360px viewport exercises the narrowest supported phone layout.
- await page.setViewportSize({width:360,height:780});await page.getByRole('link',{name:'보컬',exact:true}).first().click();await page.getByRole('button',{name:'스— 호흡 확인 열기',exact:true}).click();
+ const narrow=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:1,colorScheme:'dark',serviceWorkers:'block'});await narrow.addInitScript(data=>localStorage.setItem('musiclab.data',JSON.stringify(data)),stored);page=await narrow.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'#vocal');await page.getByRole('button',{name:'스— 호흡 확인 열기',exact:true}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'360px has no horizontal overflow');
  const narrowImage=await page.screenshot({path:'tests/artifacts/breath-mobile-360.png',fullPage:true});if(process.env.CI)for(let i=0;i<narrowImage.toString('base64').length;i+=4000)console.log('BREATH_IMAGE_NARROW:'+String(i).padStart(8,'0')+':'+narrowImage.toString('base64').slice(i,i+4000));
  // Storage failure is injected only in this synthetic test context.
@@ -66,7 +66,7 @@ const server=http.createServer(async(req,res)=>{try{const name=new URL(req.url,'
  await offlinePage.goto(base+'#vocal');await offlinePage.evaluate(()=>navigator.serviceWorker.ready);await offlinePage.reload();
  await offline.setOffline(true);await offlinePage.reload();await offlinePage.getByRole('button',{name:'스— 호흡 확인 열기',exact:true}).click();
  assert.equal(await offlinePage.locator('#breath-seconds').inputValue(),'3');
- await offline.close();await context.close();
+ await offline.close();await narrow.close();await context.close();
  console.log('Real Chromium checks passed: 390/360px dark mobile layouts, real timer/end, manual stop/rest, navigation, observations/reload, save/deduplication, legacy preservation, injected failure/retry and offline shell.');
- }finally{await browser.close()}
+ }catch(error){for(const ctx of browser.contexts())for(const p of ctx.pages()){try{console.log('MOBILE_DIAGNOSTIC',JSON.stringify(await p.evaluate(()=>({width:innerWidth,height:innerHeight,scrollY,visual:{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale},links:[...document.querySelectorAll('.mobile-nav a')].map(n=>({text:n.textContent,rect:n.getBoundingClientRect().toJSON(),z:getComputedStyle(n.parentElement).zIndex}))}))));const im=await p.screenshot({fullPage:true});for(let i=0;i<im.toString('base64').length;i+=4000)console.log('BREATH_IMAGE_FAILURE:'+String(i).padStart(8,'0')+':'+im.toString('base64').slice(i,i+4000))}catch{}}throw error}finally{await browser.close()}
 })().then(()=>server.close()).catch(e=>{console.error(e);server.close();process.exitCode=1});

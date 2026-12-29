@@ -52,7 +52,7 @@ for(const key of Object.keys(old))assert.deepEqual(dataSaved[key],old[key],`pres
 assert.equal(dataSaved.breathDraft,undefined);
 const reloaded=setup(saved);
 assert.equal(reloaded.run('data.breathSessions[0].attempts.length'),3);
-assert.match(reloaded.run('BreathCheck.history()'),/設定|設定時間|설정 2초/);
+assert.match(reloaded.run('BreathCheck.history()'),/설정 2초/);
 assert.match(reloaded.run('records()'),/스— 호흡 확인 기록/);
 assert.equal(reloaded.run('valid(JSON.parse(JSON.stringify(data)))'),true);
 assert.equal(reloaded.run('valid(emptyData())'),true);
@@ -77,7 +77,7 @@ assert.equal(failed.run('BreathCheck.unsaved()'),true);
 assert.equal(failed.run('BreathCheck.draft().attempts[0].chest'),'tight');
 assert.equal(failed.run('BreathCheck.save()'),false);
 assert.equal(failed.disk.get('musiclab.data'),stable,'failed write leaves stored data untouched');
-assert.match(failed.run('BreathCheck.render()'),/結果保存失敗|결과 저장 실패/);
+assert.match(failed.run('BreathCheck.render()'),/결과 저장 실패/);
 failed.c.localStorage.setItem=setter;
 assert.equal(failed.run('BreathCheck.save()'),true,'retry retains the same observations');
 assert.equal(failed.run('data.breathSessions[0].attempts[0].sound'),'changes');
