@@ -329,7 +329,7 @@ window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change'
 window.addEventListener('hashchange',render);render();
 if(loadError)notify('기존 데이터를 읽지 못했어요. 기록 화면에서 원본을 백업해 주세요.');
 if('serviceWorker' in navigator){
- let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
+ const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloading)return;reloading=true;location.reload()});
  navigator.serviceWorker.register('./sw.js').then(reg=>{updateRegistration=reg;if(reg.waiting)notify('새 버전이 있어요. 기록 → 업데이트 확인에서 적용해 주세요.');reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('새 버전이 준비됐어요. 기록 → 업데이트 확인에서 적용해 주세요.')})})}).catch(()=>notify('오프라인 준비에 실패했어요. 인터넷 연결 상태에서 다시 열어주세요.'));
 }
 
