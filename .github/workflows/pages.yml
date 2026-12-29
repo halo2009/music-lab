@@ -21,6 +21,7 @@ jobs:
       - name: Validate application scripts
         run: |
           node --check app.js
+          node --check breath-check.js
           node --check practice-session.js
           node --check vocal-science.js
           node --check vocal-training.js
@@ -32,6 +33,7 @@ jobs:
           node --check fretboard-controls.js
           node tests/vocal-science.test.cjs
           node tests/storage.test.cjs
+          node tests/breath-check.test.cjs
           node tests/task-library.test.cjs
           node tests/practice-session.test.cjs
           node tests/practice-sets.test.cjs
@@ -44,10 +46,23 @@ jobs:
           node tests/fretboard.test.cjs
           node tests/fretboard-controls.test.cjs
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest')); JSON.parse(require('fs').readFileSync('version.json'))"
+      - name: Verify mobile breathing flow in Chromium
+        timeout-minutes: 8
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/breath-check.browser.cjs
+      - name: Retain mobile test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: breath-mobile-checks
+          path: tests/artifacts/
+          if-no-files-found: ignore
       - name: Prepare public files
         run: |
           mkdir _site
-          cp index.html styles.css app.js practice-session.js vocal-science.js vocal-training.js vocal-practice.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
+          cp index.html styles.css app.js breath-check.js practice-session.js vocal-science.js vocal-training.js vocal-practice.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
