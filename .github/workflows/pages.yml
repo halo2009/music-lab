@@ -35,6 +35,7 @@ jobs:
           node tests/task-library.test.cjs
           node tests/practice-session.test.cjs
           node tests/practice-sets.test.cjs
+          node tests/lesson-links.test.cjs
           node tests/metronome.test.cjs
           node tests/update.test.cjs
           node tests/chords.test.cjs
@@ -52,4 +53,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
 

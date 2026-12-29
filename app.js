@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.22.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.23.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -161,11 +161,14 @@ function render(){applyTheme();page=location.hash.slice(1)||'home';if(page==='vo
 let idCounter=0;
 function newId(){return typeof globalThis.crypto?.randomUUID==='function'?globalThis.crypto.randomUUID():'item-'+Date.now().toString(36)+'-'+(++idCounter).toString(36)+'-'+Math.random().toString(36).slice(2,9)}
 function taskError(message){$('#task-error').textContent=message;$('#task-error').hidden=false}
+function taskNoteOptions(origin){return '<option value="">연결 안 함</option>'+data.notes.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>'<option value="'+escapeHTML(n.id)+'">'+escapeHTML(n.date+' · '+n.song)+'</option>').join('')+(origin&&!data.notes.some(n=>n.id===origin)?'<option value="'+escapeHTML(origin)+'">삭제된 노트 · 연결 해제 가능</option>':'')}
+function taskNotePreview(){const id=$('#task-note').value,n=data.notes.find(n=>n.id===id);$('#task-note-preview').innerHTML=n?'<details><summary>연결할 피드백 미리 보기</summary><p class="lesson-feedback">'+escapeHTML(n.text)+'</p></details>':id?'<p class="muted">이 노트는 삭제됐어요. 다른 노트를 선택하거나 연결을 해제할 수 있어요.</p>':''}
 function openTask(task=null,note=null,category='general'){
  if(!$('#task-editor').hidden&&$('#task-form').dataset.dirty==='true'&&!confirm('작성 중인 내용을 바꾸고 다른 연습을 열까요?'))return false;
  taskOrigin=note?.id||task?.noteId||null;
  const editor=$('#task-editor'),form=$('#task-form');form.reset();delete form.dataset.dirty;
  $('#task-id').value=task?.id||'';$('#task-title').value=task?.title||'';$('#task-detail').value=task?.detail||(note?'곡: '+note.song:'');$('#task-category').value=task?taskCategory(task):note?'vocal':category;
+ $('#task-note').innerHTML=taskNoteOptions(taskOrigin);$('#task-note').value=taskOrigin||'';taskNotePreview();
  $('#task-favorite').checked=!!task?.favorite;$('#task-archived').checked=!!task?.archived;
  $('#task-editor-title').textContent=task?'연습 수정':'새 연습';$('#remove-task').hidden=!task;$('#task-error').hidden=true;editor.hidden=false;editor.scrollIntoView({behavior:'smooth',block:'start'});$('#task-title').focus();return true;
 }
@@ -177,7 +180,7 @@ function saveTask(){
   const title=$('#task-title').value.trim(),detail=$('#task-detail').value.trim(),category=$('#task-category').value;
   if(!title){taskError('연습 이름을 입력해 주세요.');$('#task-title').focus();return}
   if(!Object.prototype.hasOwnProperty.call(categoryNames,category)){taskError('연습 분야를 선택해 주세요.');return}
-  const id=$('#task-id').value||newId(),task={id,title,detail,category,favorite:!!$('#task-favorite').checked,archived:!!$('#task-archived').checked};if(taskOrigin)task.noteId=taskOrigin;
+  const id=$('#task-id').value||newId(),task={id,title,detail,category,favorite:!!$('#task-favorite').checked,archived:!!$('#task-archived').checked};const noteId=$('#task-note').value;if(noteId&&!data.notes.some(n=>n.id===noteId)&&noteId!==taskOrigin){taskError('연결할 레슨 노트를 다시 선택해 주세요.');return}if(noteId)task.noteId=noteId;
   if(!mutate(d=>{const i=d.tasks.findIndex(t=>t.id===id);if(i>=0)d.tasks[i]=task;else d.tasks.push(task)})){taskError('저장하지 못했어요. 입력은 남아 있어요. 화면의 저장 안내를 확인해 주세요.');return}
   delete form.dataset.dirty;$('#task-editor').hidden=true;
   const view=taskView(category);view.query='';view.mode=task.archived?'archived':view.mode==='favorites'&&task.favorite?'favorites':'active';const all=taskView('all');all.query='';all.mode=task.archived?'archived':'active';
@@ -274,6 +277,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='check-update')await applyUpdate();
 });
 document.addEventListener('change',async e=>{
+ if(e.target.id==='task-note'){$('#task-form').dataset.dirty='true';taskNotePreview()}
  if(e.target.dataset.taskView&&['active','favorites','archived'].includes(e.target.value)){taskView(e.target.dataset.taskView).mode=e.target.value;render()}
  if(e.target.dataset.sessionPick){PracticeSession.setPick(e.target.dataset.sessionPick,e.target.checked);render()}
  if(e.target.dataset.sessionGoal){PracticeSession.setGoal(e.target.dataset.sessionGoal,e.target.value);render()}
@@ -312,3 +316,4 @@ if('serviceWorker' in navigator){
  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
  navigator.serviceWorker.register('./sw.js').then(reg=>{updateRegistration=reg;if(reg.waiting)notify('새 버전이 있어요. 기록 → 업데이트 확인에서 적용해 주세요.');reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify('새 버전이 준비됐어요. 기록 → 업데이트 확인에서 적용해 주세요.')})})}).catch(()=>notify('오프라인 준비에 실패했어요. 인터넷 연결 상태에서 다시 열어주세요.'));
 }
+
