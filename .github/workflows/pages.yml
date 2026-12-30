@@ -53,6 +53,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/breath-check.browser.cjs
           node tests/metronome.browser.cjs
+          node tests/convenience.browser.cjs
       - name: Retain mobile test screenshots
         if: always()
         uses: actions/upload-artifact@v4

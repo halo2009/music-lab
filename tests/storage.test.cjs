@@ -194,3 +194,32 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  console.log('Task interaction checks passed: save click, UUID fallback, reload, category isolation, Enter/edit, failure feedback, legacy category.');
 })().catch(error=>{console.error(error);process.exitCode=1});
 
+
+const tempoRecall=setup();
+tempoRecall.run("mutate(d=>{d.tasks=[{id:'keep',title:'Keep',detail:'memo',category:'guitar'}];d.checks['2026-12-24']=['keep'];d.bpm=96;d.guitarBests={'1234:1':130}})");
+const tempoLegacy=JSON.parse(tempoRecall.disk.get('musiclab.data'));
+assert.equal(tempoRecall.run("applyWheelSetting('guitar-pattern','2134')"),true);
+assert.equal(tempoRecall.run("data.bpm"),96,'first pattern retains current BPM');
+tempoRecall.run("applyWheelSetting('guitar-bpm','72');applyWheelSetting('guitar-pattern','1234')");
+assert.equal(tempoRecall.run("data.bpm"),96,'returns to last BPM, never best BPM');
+tempoRecall.run("applyWheelSetting('guitar-pattern','2134')");
+assert.equal(tempoRecall.run("data.bpm"),72);
+const recalled=setup(tempoRecall.disk.get('musiclab.data'));
+recalled.run("applyWheelSetting('guitar-pattern','1234')");
+assert.equal(recalled.run("data.bpm"),96,'recall survives reload');
+assert.equal(recalled.run("data.metronome.bpm"),96,'shared metronome settings agree');
+for(const key of ['tasks','notes','checks','guitarBests'])assert.deepEqual(JSON.parse(tempoRecall.disk.get('musiclab.data'))[key],tempoLegacy[key]);
+assert.equal(recalled.run("valid({...data,guitarTempos:{'1123':80}})"),false);
+assert.equal(recalled.run("valid({...data,guitarTempos:{'1234':241}})"),false);
+const failBefore=recalled.disk.get('musiclab.data');recalled.c.localStorage.setItem=()=>{throw Error('quota')};
+assert.equal(recalled.run("applyWheelSetting('guitar-pattern','2134')"),false);
+assert.equal(recalled.run("data.pattern"),'1234');assert.equal(recalled.run("data.bpm"),96);assert.equal(recalled.disk.get('musiclab.data'),failBefore);
+assert.match(recalled.run("guitarMessage"),/저장 실패/);
+assert.match(recalled.run("taskPanel('guitar')"),/data-task-editor-slot/);
+const simple=setup();simple.run("openTask(null,null,'guitar')");
+assert.equal(simple.run("$('#task-details').open"),false);
+simple.run("$('#task-title').value='이름만으로 추가';saveTask()");
+assert.equal(simple.run("data.tasks[0].title"),'이름만으로 추가');
+assert.equal(simple.run("data.tasks[0].detail"),'');
+assert.equal(simple.run("data.tasks[0].category"),'guitar');
+console.log('Convenience: per-pattern last BPM/reload, first-use fallback, separate best records, atomic failure rollback, legacy data and name-only editor passed');

@@ -6,7 +6,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:'dark'});await context.addInitScript(x=>{if(!localStorage.getItem('musiclab.data'))localStorage.setItem('musiclab.data',JSON.stringify(x))},fixture);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/#guitar');await page.evaluate(()=>navigator.serviceWorker.ready);
 assert.equal(await page.locator('#guitar-pattern-form').count(),0);const options=await page.evaluate(()=>wheelOptions('guitar-pattern').map(x=>x[0]));assert.equal(options.length,24);assert.equal(options[6],'2134');assert.equal(options[12],'3124');assert.equal(options[18],'4123');
-await page.getByRole('button',{name:'메트로놈 열기',exact:true}).click();
+await page.getByRole('button',{name:'소리·표시 설정',exact:true}).click();
 assert.equal(await page.locator('#metro-voice option').count(),10);assert.equal(await page.locator('#metro-display').inputValue(),'dots');
 await page.locator('[data-fret-wheel="metro-bpm"]').press('Home');for(let i=30;i<100;i++)await page.locator('[data-fret-wheel="metro-bpm"]').press('ArrowUp');
 assert.match(await page.locator('#metro-click-length').innerText(),/150ms/);
