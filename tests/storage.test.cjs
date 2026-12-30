@@ -223,3 +223,8 @@ assert.equal(simple.run("data.tasks[0].title"),'이름만으로 추가');
 assert.equal(simple.run("data.tasks[0].detail"),'');
 assert.equal(simple.run("data.tasks[0].category"),'guitar');
 console.log('Convenience: per-pattern last BPM/reload, first-use fallback, separate best records, atomic failure rollback, legacy data and name-only editor passed');
+
+const accentStorage=setup();assert.equal(accentStorage.run("valid({...data,metroSound:{enabled:true,volume:25,accents:[false,true,false,true]}})"),true);
+assert.equal(accentStorage.run("valid({...data,metroSound:{enabled:true,volume:25,accents:[1,0,0,0]}})"),false);
+assert.equal(accentStorage.run("valid({...data,metroSound:{enabled:true,volume:25,accents:[true]}})"),false);
+console.log('Accent storage: optional legacy field and four boolean values validated');

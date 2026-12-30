@@ -39,5 +39,18 @@ vm.createContext(context);vm.runInContext(readFileSync('metronome.js','utf8'),co
  assert.equal(get('#metro-pendulum').hidden,false);
  get('#metro-voice').value='wood';get('#metro-voice').handlers.change();assert.equal(context.data.metroSound.voice,'wood');
  allowSave=false;get('#metro-voice').value='bell';get('#metro-voice').handlers.change();assert.equal(context.data.metroSound.voice,'wood');assert.equal(get('#metro-voice').value,'wood');allowSave=true;
- console.log('Audio metronome: 10 voices × 4 tempos exact sixteenth durations, three displays, failed-option rollback, exact scheduling slots, accents, stop cleanup, no catch-up burst, pending cancellation, volume, settings lock, rest/hidden stop and failed-save protection passed');
+
+ for(const [mask,expected]of [[[false,false,false,false],[1100,1100,1100,1100]],[[false,true,false,true],[1100,1600,1100,1600]]]){
+  audioContext=fakeContext();const e=run("new MetroAudio(factory,()=>{})");await e.prepare();e.begin({bpm:100,beats:4,subdivision:1},.25,'digital',mask);
+  for(let i=1;i<=80;i++){audioContext.currentTime=i*.025;context.clearTimeout(e.timer);e.schedule()}
+  assert.deepEqual(audioContext.frequencies.slice(0,4),expected,'accent mask controls each beat, including all-off');e.stop();
+ }
+ assert.equal(run("MetroTiming.accented({beat:1,sub:1},[false,true,false,true])"),false,'subdivisions are never accented');
+ events['musiclab:metrosetting']({detail:{field:'beats',value:4}});
+ const accentClick=i=>get('#metro-accent-controls').handlers.click({target:{closest(){return {dataset:{metroAccent:String(i)}}}}});
+ accentClick(0);assert.equal(JSON.stringify(context.data.metroSound.accents),'[false,false,false,false]');
+ accentClick(1);accentClick(3);assert.equal(JSON.stringify(context.data.metroSound.accents),'[false,true,false,true]');
+ allowSave=false;accentClick(2);assert.equal(JSON.stringify(context.data.metroSound.accents),'[false,true,false,true]');assert.match(get('#metro-status').textContent,/강세 저장 실패/);allowSave=true;
+ get('#metro-accent-clear').handlers.click();assert.equal(JSON.stringify(context.data.metroSound.accents),'[false,false,false,false]');
+ console.log('Audio metronome: per-beat accents/all-off/failure preservation, 10 voices × 4 tempos exact sixteenth durations, three displays, failed-option rollback, exact scheduling slots, accents, stop cleanup, no catch-up burst, pending cancellation, volume, settings lock, rest/hidden stop and failed-save protection passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

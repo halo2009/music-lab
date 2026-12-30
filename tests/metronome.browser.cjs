@@ -20,14 +20,28 @@ for(const display of ['audio','pendulum','dots']){
  await fs.mkdir('tests/artifacts',{recursive:true});await page.screenshot({path:'tests/artifacts/metro-'+display+'.png',fullPage:true});
  await page.locator('#metro-start').click();
 }
+
+await page.locator('#metro-accent-clear').click();
+for(let i=1;i<=4;i++)assert.equal(await page.getByRole('button',{name:i+'박 강세',exact:true}).getAttribute('aria-pressed'),'false');
+await page.getByRole('button',{name:'2박 강세',exact:true}).click();await page.getByRole('button',{name:'4박 강세',exact:true}).click();
+assert.match(await page.locator('#metro-accent-summary').innerText(),/2·4박/);
+await page.locator('#metro-start').click();await page.locator('#metro-start[aria-pressed="true"]').waitFor();
+await page.getByRole('button',{name:'1박 강세',exact:true}).click();assert.equal(await page.locator('#metro-start').getAttribute('aria-pressed'),'false');
+await page.getByRole('button',{name:'1박 강세',exact:true}).click();
+await page.locator('[data-fret-wheel="metro-beats"]').press('Home');
+assert.equal(await page.locator('[data-metro-accent]').count(),2);
+await page.locator('[data-fret-wheel="metro-beats"]').press('End');
+assert.equal(await page.getByRole('button',{name:'4박 강세',exact:true}).getAttribute('aria-pressed'),'true','hidden beat accent retained');
 await page.locator('#metro-voice').selectOption('wood');await page.locator('#metro-display').selectOption('pendulum');await page.reload();await page.locator('#metro-toggle').click();assert.equal(await page.locator('#metro-voice').inputValue(),'wood');assert.equal(await page.locator('#metro-display').inputValue(),'pendulum');
+assert.equal(await page.getByRole('button',{name:'2박 강세',exact:true}).getAttribute('aria-pressed'),'true');assert.equal(await page.getByRole('button',{name:'4박 강세',exact:true}).getAttribute('aria-pressed'),'true');
 const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('musiclab.data')));for(const k of ['tasks','notes','checks','bpm','pattern','bestBpm','guitarBests'])assert.deepEqual(stored[k],fixture[k]);
 await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='musiclab.data')throw Error('test quota');return window.originalSet.call(this,k,v)}});
+await page.getByRole('button',{name:'3박 강세',exact:true}).click();assert.equal(await page.getByRole('button',{name:'3박 강세',exact:true}).getAttribute('aria-pressed'),'false');assert.match(await page.locator('#metro-status').innerText(),/강세 저장 실패/);
 await page.locator('#metro-voice').selectOption('bell');assert.equal(await page.locator('#metro-voice').inputValue(),'wood');assert.match(await page.locator('#metro-status').innerText(),/저장 실패/);await page.evaluate(()=>{Storage.prototype.setItem=window.originalSet});
 const waveforms=await page.evaluate(async()=>{const out=[];for(const bpm of [30,60,100,240])for(const [id,v]of Object.entries(MetroVoices)){const rate=44100,duration=15/bpm,ctx=new OfflineAudioContext(1,Math.ceil((duration+.1)*rate),rate),e=new MetroAudio(()=>ctx,()=>{});e.context=ctx;e.settings={bpm,beats:4,subdivision:1};e.voice=v;e.master=ctx.createGain();e.master.gain.value=.25*.22;e.master.connect(ctx.destination);e.hit(.04,{beat:0,sub:0});const data=(await ctx.startRendering()).getChannelData(0);let peak=0,energy=0,tail=0;for(let i=0;i<data.length;i++){peak=Math.max(peak,Math.abs(data[i]));energy+=data[i]*data[i];if(i/rate>.04+duration+.001)tail=Math.max(tail,Math.abs(data[i]))}out.push({id,bpm,peak,energy,tail})}return out});
 assert.equal(waveforms.length,40);for(const w of waveforms){assert.ok(w.peak>.005&&w.peak<=.05501,w.id+' has bounded non-silent output');assert.ok(w.energy>0);assert.ok(w.tail<1e-7,'no sound beyond sixteenth duration')}
 console.log('METRO_WAVEFORMS '+JSON.stringify(waveforms));
 await page.setViewportSize({width:360,height:780});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);await page.screenshot({path:'tests/artifacts/metro-360.png',fullPage:true});
 await context.setOffline(true);await page.reload();await page.locator('#metro-toggle').click();assert.equal(await page.locator('#metro-voice option').count(),10);await context.setOffline(false);
-assert.deepEqual(errors,[]);await context.close();console.log('Metronome Chromium passed: 3 displays, real audio playback, pendulum animation, 10 voices rendered at 4 tempos, 100 BPM 150ms UI, persistence/failure rollback, legacy records, 24 patterns, 390/360px dark layout and offline reload.');
+assert.deepEqual(errors,[]);await context.close();console.log('Metronome Chromium passed: per-beat accents/all-off, 2/4 meter retention, accent save failure/reload, 3 displays, real audio playback, pendulum animation, 10 voices rendered at 4 tempos, 100 BPM 150ms UI, persistence/failure rollback, legacy records, 24 patterns, 390/360px dark layout and offline reload.');
 }finally{await browser.close()}})().then(()=>server.close()).catch(e=>{console.error(e);server.close();process.exitCode=1});
