@@ -49,6 +49,29 @@ const server=http.createServer(async(req,res)=>{try{const name=new URL(req.url,'
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true,'history fits mobile viewport');await page.screenshot({path:'tests/artifacts/breath-mobile-history.png',fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
  assert.deepEqual(errors,[]);
+ // Exercise science/practice/history links through real controls.
+ await page.getByRole('button',{name:'마지막 설정 2초로 다시 준비',exact:true}).click();
+ assert.equal(await page.locator('#breath-seconds').inputValue(),'2');
+ assert.equal(await page.locator('#breath-stop').count(),0,'repeat never starts automatically');
+ await page.locator('#breath-seconds').selectOption('4');
+ await page.getByRole('button',{name:'호흡 설명 보기',exact:true}).click();
+ await page.getByRole('heading',{name:'숨을 더 밀면 편해질까?',exact:true}).waitFor();
+ await page.getByRole('button',{name:'스— 호흡 확인 해보기',exact:true}).click();
+ assert.equal(await page.locator('#breath-seconds').inputValue(),'4','science link preserves draft');
+ await page.getByRole('button',{name:'내 연습으로',exact:true}).click();
+ await page.getByRole('button',{name:'내 연습 목록에 추가',exact:true}).click();
+ assert.equal(await page.locator('#task-title').inputValue(),'스— 호흡 확인');
+ await page.getByRole('button',{name:'연습 저장',exact:true}).click();
+ const linked=await page.evaluate(()=>JSON.parse(localStorage.getItem('musiclab.data')));
+ assert.equal(linked.tasks.filter(t=>t.title==='스— 호흡 확인').length,1);
+ assert.deepEqual(linked.breathSessions,stored.breathSessions);
+ await page.reload();
+ assert.equal(await page.getByRole('checkbox',{name:/스— 호흡 확인/}).count(),1);
+ await page.getByRole('link',{name:'기록',exact:true}).first().click();
+ await page.locator('.breath-history summary').first().click();
+ await page.getByRole('button',{name:'마지막 설정 2초로 다시 준비',exact:true}).click();
+ assert.equal(await page.locator('#breath-seconds').inputValue(),'4','repeat preserves active draft');
+ assert.equal(await page.locator('#breath-stop').count(),0);
  // A 360px viewport exercises the narrowest supported phone layout.
  const narrow=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:1,colorScheme:'dark'});await narrow.addInitScript(data=>localStorage.setItem('musiclab.data',JSON.stringify(data)),stored);page=await narrow.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'#vocal');await page.evaluate(()=>navigator.serviceWorker.ready);await page.getByRole('button',{name:'스— 호흡 확인 열기',exact:true}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true,'360px has no horizontal overflow');

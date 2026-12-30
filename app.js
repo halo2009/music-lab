@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.25.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
+const VERSION='0.26.0',KEY='musiclab.data',PREVIOUS_KEY='musiclab.previous';
 const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -231,6 +231,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-session-open'))PracticeSession.open();
+ if(b.hasAttribute('data-breath-repeat'))BreathCheck.repeat(b.dataset.breathRepeat);
+ if(b.hasAttribute('data-breath-science'))BreathCheck.science();
+ if(b.hasAttribute('data-breath-task'))BreathCheck.task();
  if(b.id==='breath-open')BreathCheck.open();
  if(b.id==='breath-close')BreathCheck.close();
  if(b.id==='breath-start')BreathCheck.start();

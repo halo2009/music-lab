@@ -97,3 +97,27 @@ assert.ok(worker.includes("'./breath-check.js'"));assert.ok(index.indexOf('src="
 assert.match(workflow,/cp .*breath-check\.js/);
 assert.doesNotMatch(readFileSync('breath-check.js','utf8'),/getUserMedia|AudioContext|speechRecognition|score:/);
 console.log('Breath check: 3s deadline, 2–5s bounds, early stop, manual rest, max 3, navigation/background/reload interruption, save/retry/deduplication, old data, validation and offline packaging passed');
+
+const links=setup(saved);
+assert.match(links.run("scienceUnit='pressure';VocalScience.render()"),/스— 호흡 확인 해보기/);
+assert.equal(links.run("BreathCheck.repeat('missing')"),false);
+const historyBefore=links.disk.get('musiclab.data');
+assert.equal(links.run("BreathCheck.repeat(data.breathSessions[0].id)"),true);
+assert.equal(links.run("BreathCheck.draft().seconds"),2);
+assert.equal(links.run("BreathCheck.draft().phase"),'ready');
+assert.equal(links.run("BreathCheck.running()"),false);
+const draftBefore=links.run("JSON.stringify(BreathCheck.draft())");
+links.run("BreathCheck.changeSeconds(4)");
+const existingDraft=links.run("JSON.stringify(BreathCheck.draft())");
+links.run("BreathCheck.repeat(data.breathSessions[0].id)");
+assert.equal(links.run("JSON.stringify(BreathCheck.draft())"),existingDraft,'repeat preserves existing draft');
+links.run("BreathCheck.science()");
+assert.equal(links.run("tab"),'science');assert.equal(links.run("scienceUnit"),'pressure');
+assert.equal(links.run("JSON.stringify(BreathCheck.draft())"),existingDraft);
+const taskCount=links.run("data.tasks.length");
+assert.equal(links.run("BreathCheck.task()"),true);
+assert.equal(links.run("data.tasks.length"),taskCount,'template never implicitly saves');
+assert.equal(links.elements.get('#task-title').value,'스— 호흡 확인');
+assert.match(links.elements.get('#task-detail').value,/기본 3초는 시작 예시/);
+assert.deepEqual(JSON.parse(links.disk.get('musiclab.data')).breathSessions,JSON.parse(historyBefore).breathSessions);
+console.log('Breath links: science route, repeat settings/manual start, existing draft/history preservation and editable task template passed');
