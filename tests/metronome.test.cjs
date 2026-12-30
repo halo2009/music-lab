@@ -1,6 +1,6 @@
 const {readFileSync}=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const elements=new Map(),events={},frames=new Map();let now=0,frameId=0,persisted=null,allowSave=true;
-const el=()=>({textContent:'',innerHTML:'',hidden:true,disabled:false,handlers:{},attributes:{},classList:{add(){},remove(){}},addEventListener(n,f){this.handlers[n]=f},setAttribute(k,v){this.attributes[k]=v},focus(){},scrollIntoView(){}});
+const el=()=>({style:{},textContent:'',innerHTML:'',hidden:true,disabled:false,handlers:{},attributes:{},classList:{add(){},remove(){}},addEventListener(n,f){this.handlers[n]=f},setAttribute(k,v){this.attributes[k]=v},focus(){},scrollIntoView(){}});
 const get=s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)};
 const context={console,Math,Number,String,Array,Object,Date,clearTimeout(){},data:{metroSound:{enabled:false,volume:25}},fretChoice:()=>'<div role="spinbutton"></div>',wheelOptions:()=>[],performance:{now:()=>now},requestAnimationFrame:f=>{frames.set(++frameId,f);return frameId},cancelAnimationFrame:id=>frames.delete(id),mutate:fn=>{if(!allowSave)return false;fn(context.data);persisted=JSON.stringify(context.data);return true},document:{hidden:false,querySelector:get,querySelectorAll:()=>[],addEventListener:(n,f)=>events[n]=f},window:{addEventListener:(n,f)=>events[n]=f}};
 vm.createContext(context);vm.runInContext(readFileSync('metronome.js','utf8'),context);

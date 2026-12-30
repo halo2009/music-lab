@@ -12,6 +12,10 @@ function setup(raw){
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
+assert.equal(t.run("valid({...data,metroSound:{enabled:true,volume:25}})"),true,'legacy audio settings remain valid');
+assert.equal(t.run("valid({...data,metroSound:{enabled:true,volume:25,voice:'wood',display:'pendulum'}})"),true);
+assert.equal(t.run("valid({...data,metroSound:{enabled:true,volume:25,voice:'bad'}})"),false);
+assert.equal(t.run("valid({...data,metroSound:{enabled:false,volume:25,display:'audio'}})"),false);
 const old=t.disk.get('musiclab.data');const reload=setup(old);
 assert.equal(reload.run("data.tasks[0].title==='기존 연습' && data.notes[0].text==='피드백' && data.checks['2026-12-24'][0]==='legacy-task'"),true,'existing v1 data survives reload');
 assert.equal(t.run("mutate(d=>{d.tasks[0].title='수정'})"),true);
@@ -72,10 +76,13 @@ console.log('Storage regression checks passed: legacy data, snapshots, invalid b
  assert.equal(guitar.run("valid({...data,guitarBests:{'1324:9':90}})"),false);
  assert.equal(guitar.run("fretRoute({startFret:3,endFret:3,direction:'round'}).join(',')"),'3');
  const custom=setup();
- custom.events.submit({target:{getAttribute(){return 'guitar-pattern-form'},fields:{customPattern:'1 3 2 4'}},preventDefault(){}});
- assert.equal(custom.run('data.pattern'),'1324');
- assert.equal(custom.run("data.guitarSettings.patterns.includes('1324')"),true);
- console.log('Chromatic checks passed: pattern input, fret route, per-pattern/subdivision best, reload, rejected ranges.');
+ assert.equal(custom.run("wheelOptions('guitar-pattern').length"),24);
+ assert.equal(custom.run("wheelOptions('guitar-pattern').map(x=>x[0]).join(',')"),'1234,1243,1324,1342,1423,1432,2134,2143,2314,2341,2413,2431,3124,3142,3214,3241,3412,3421,4123,4132,4213,4231,4312,4321');
+ assert.equal(custom.run("guitarPractice().includes('guitar-pattern-form')"),false);
+ assert.equal(custom.run("applyWheelSetting('guitar-pattern','3124')"),true);
+ const customReload=setup(custom.disk.get('musiclab.data'));
+ assert.equal(customReload.run('data.pattern'),'3124');
+ console.log('Chromatic checks passed: 24 ordered presets, no add form, selection/reload, fret route, preserved best BPM and rejected ranges.');
 
  const dictionary=setup();dictionary.run("guitarTab='chords';chordQuery='CM7'");
  assert.equal(dictionary.run("filteredChords().some(c=>c.id==='Cmaj7')"),true);
