@@ -8,7 +8,7 @@ function setup(raw){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
  const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-practice.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(readFileSync('practice-session.js','utf8'),c);vm.runInContext(readFileSync('breath-check.js','utf8'),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-practice.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(readFileSync('practice-session.js','utf8'),c);vm.runInContext(readFileSync('breath-check.js','utf8'),c);vm.runInContext(readFileSync('hiss-analysis.js','utf8'),c);vm.runInContext(readFileSync('hiss-microphone.js','utf8'),c);vm.runInContext(readFileSync('hiss-practice.js','utf8'),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();
 assert.equal(t.run('PracticeSession.start()'),false);
@@ -126,4 +126,5 @@ assert.equal((paged.run('records()').match(/class="session-day"/g)||[]).length,2
 assert.doesNotMatch(paged.run('records()'),/id="session-history-more"/);
 assert.equal(setup(reviewRaw).run('valid(data)'),true,'0.19 backup remains valid without migration');
 console.log('review checks: daily grouping, pagination, latest shared feedback, repeat order/goals, deleted tasks, active protection and legacy backups passed');
+
 

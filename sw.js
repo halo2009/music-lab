@@ -1,5 +1,5 @@
-const RELEASE='0.29.0',CACHE='musiclab-shell-'+RELEASE;
-const FILES=['./','./index.html','./styles.css','./app.js','./breath-check.js','./practice-session.js','./vocal-science.js','./vocal-training.js','./vocal-practice.js','./fretboard-controls.js','./fretboard.js','./chord-library.js','./metronome.js','./manifest.webmanifest','./icon.svg'];
+const RELEASE='0.30.0',CACHE='musiclab-shell-'+RELEASE;
+const FILES=['./','./index.html','./styles.css','./app.js','./breath-check.js','./hiss-analysis.js','./hiss-microphone.js','./hiss-practice.js','./hiss-worklet.js','./practice-session.js','./vocal-science.js','./vocal-training.js','./vocal-practice.js','./fretboard-controls.js','./fretboard.js','./chord-library.js','./metronome.js','./manifest.webmanifest','./icon.svg'];
 async function installShell(){
  const responses=await Promise.all(FILES.map(async path=>{
   const url=new URL(path,self.registration.scope);url.searchParams.set('release',RELEASE);
@@ -29,4 +29,5 @@ self.addEventListener('fetch',e=>{
   try{return await fetch(e.request)}catch{return e.request.mode==='navigate'?(await cache.match('./index.html'))||Response.error():Response.error()}
  }));
 });
+
 

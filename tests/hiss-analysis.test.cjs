@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),A=require('../hiss-analysis.js');
+const profile={sampleRate:48000,channelCount:1,autoGainControl:false,noiseSuppression:false,echoCancellation:false};
+const series=(seconds,fn)=>Array.from({length:Math.floor(seconds/.05)},(_,i)=>({t:Number((i*.05).toFixed(4)),rms:fn(i*.05),peak:.15,clipped:0}));
+let r=A.analyze(series(6,()=>.05),{duration:6,noiseRms:.0001,profile});assert.equal(r.metrics.mean,.05);assert.equal(r.metrics.sd,0);assert.equal(r.metrics.cv,0);assert.equal(r.metrics.slope,0);assert.equal(r.firstDeviation,null);assert.equal(r.quality.comparable,true);assert.equal(A.validResult(r),true);
+r=A.analyze(series(6,t=>.02+t*.005),{duration:6,noiseRms:.0001,profile});assert.ok(r.metrics.slope>0);assert.ok(r.thirds[2].mean>r.thirds[0].mean);assert.ok(r.firstDeviation!==null);assert.equal(A.validResult(r),true);
+const falling=A.analyze(series(6,t=>.08-t*.008),{duration:6,noiseRms:.0001,profile});assert.ok(falling.metrics.slope<0);
+const shake=A.analyze(series(6,t=>.05*(1+.45*Math.sin(t*2*Math.PI*2))),{duration:6,noiseRms:.0001,profile});assert.ok(shake.metrics.cv>.25);assert.ok(shake.last.cv>.25);
+const tail=A.analyze(series(6,t=>t>5?.05*(1+.7*Math.sin(t*30)):.05),{duration:6,noiseRms:.0001,profile});assert.ok(tail.last.cv>tail.thirds[0].cv);
+for(const [name,frames,opts,issue]of [['silence',series(3,()=>0),{},'weak'],['noise',series(3,()=>.05),{noiseRms:.04},'noise'],['low contrast',series(3,()=>.001),{noiseRms:.0008},'contrast'],['processing',series(3,()=>.05),{profile:{...profile,autoGainControl:null}},'processing'],['gaps',series(3,()=>.05).filter((_,i)=>i%3===0),{},'coverage']]){const out=A.analyze(frames,{duration:3,noiseRms:.0001,profile,...opts});assert.ok(out.quality.issues.includes(issue),name);assert.equal(out.quality.comparable,false);assert.equal(A.validResult(out),true)}
+assert.equal(A.validSettings({strength:'strong',seconds:3,repeats:1,rest:10,auto:false,sameSetup:false}),false);
+assert.equal(A.validResult({...r,regions:[{start:'<script>',end:3}]}),false);
+const sample={v:1,id:'session',createdAt:100,settings:{strength:'weak',seconds:3,repeats:1,rest:10,auto:false,sameSetup:true},attempts:[]};assert.equal(A.validDraft(sample),true);
+let registered,clock=0;const messages=[];class Processor{constructor(){this.port={postMessage:x=>messages.push(x)}}}
+const c={AudioWorkletProcessor:Processor,sampleRate:48000,get currentFrame(){return clock},registerProcessor:(n,k)=>registered=k,Math};vm.createContext(c);vm.runInContext(fs.readFileSync('hiss-worklet.js','utf8'),c);const p=new registered({processorOptions:{windowMs:50}});
+for(let j=0;j<75;j++){const input=new Float32Array(128);for(let i=0;i<128;i++)input[i]=.1*Math.sin((clock+i)*2*Math.PI*1000/48000)+.2;const output=new Float32Array(128).fill(1);p.process([[input]],[[output]]);assert.equal(output.every(x=>x===0),true,'capture never feeds input audio to speakers');clock+=128}
+assert.equal(messages.length,4);assert.ok(Math.abs(messages[0].rms-.1/Math.sqrt(2))<1e-6,'DC removed RMS');assert.equal(messages[1].start,.05);assert.equal(Object.hasOwn(messages[0],'samples'),false);
+// Candidate windows: deterministic high-pass noise and known amplitude changes, not clinical recordings.
+let seed=123;const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296*2-1};
+function measured(windowMs,modulate=false){const N=48000*6,size=48000*windowMs/1000,points=[];let old=0,sum=0,sq=0,count=0;for(let i=0;i<N;i++){const n=rand(),a=modulate?(i/48000>=3?.06:.03):.03,x=(n-old)*a;old=n;sum+=x;sq+=x*x;count++;if(count===size){points.push({t:(i+1-size)/48000,rms:Math.sqrt(sq/count-(sum/count)**2)});sum=0;sq=0;count=0}}return points}
+const experiments=[20,50,100].map(ms=>{const points=measured(ms),stat=A.summary(points),changed=measured(ms,true),env=A.envelope(changed),cross=env.find(p=>p.t>2.9&&p.rms>.04);return {windowMs:ms,stationaryCV:stat.cv,stepThresholdAt:cross?.t??null}});assert.ok(experiments[1].stationaryCV<.06);fs.mkdirSync('tests/artifacts',{recursive:true});fs.writeFileSync('tests/artifacts/hiss-window-experiment.json',JSON.stringify({kind:'synthetic signal only',choice:'50ms RMS; median3 and EMA 125ms are engineering choices, not validated training cutoffs',experiments},null,2));
+console.log('Hiss DSP passed: constant/rising/falling/modulated/end-change, noise/gaps/unknown processing, actual worklet RMS and silent output. Window experiments:',JSON.stringify(experiments));

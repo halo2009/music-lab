@@ -22,6 +22,10 @@ jobs:
         run: |
           node --check app.js
           node --check breath-check.js
+          node --check hiss-analysis.js
+          node --check hiss-microphone.js
+          node --check hiss-practice.js
+          node --check hiss-worklet.js
           node --check practice-session.js
           node --check vocal-science.js
           node --check vocal-training.js
@@ -33,6 +37,8 @@ jobs:
           node --check fretboard-controls.js
           node tests/vocal-science.test.cjs
           node tests/storage.test.cjs
+          node tests/hiss-analysis.test.cjs
+          node tests/hiss-practice.test.cjs
           node tests/breath-check.test.cjs
           node tests/task-library.test.cjs
           node tests/practice-session.test.cjs
@@ -46,14 +52,15 @@ jobs:
           node tests/fretboard.test.cjs
           node tests/fretboard-controls.test.cjs
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest')); JSON.parse(require('fs').readFileSync('version.json'))"
-      - name: Verify mobile breathing flow in Chromium
-        timeout-minutes: 8
+      - name: Verify mobile flows in Chromium and WebKit
+        timeout-minutes: 12
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           node tests/breath-check.browser.cjs
           node tests/metronome.browser.cjs
           node tests/convenience.browser.cjs
+          node tests/hiss.browser.cjs
       - name: Retain mobile test screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,7 +71,7 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir _site
-          cp index.html styles.css app.js breath-check.js practice-session.js vocal-science.js vocal-training.js vocal-practice.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
+          cp index.html styles.css app.js breath-check.js hiss-analysis.js hiss-microphone.js hiss-practice.js hiss-worklet.js practice-session.js vocal-science.js vocal-training.js vocal-practice.js fretboard-controls.js fretboard.js chord-library.js metronome.js sw.js manifest.webmanifest icon.svg version.json _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -72,5 +79,6 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
 
 

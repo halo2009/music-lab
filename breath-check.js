@@ -52,5 +52,6 @@ const BreathCheck=Object.freeze({
  (s.phase!=='running'?'<div class="actions"><button type="button" data-breath-science>호흡 설명 보기</button></div><div class="breath-discard">'+(breathDiscard?'<p>이 묶음의 임시 관찰을 비울까요? 이미 저장한 기록은 유지돼요.</p><button type="button" id="breath-discard">임시 기록 비우기 확인</button><button type="button" id="breath-discard-cancel" class="ghost">계속 보관</button>':'<button type="button" id="breath-discard" class="ghost">임시 기록 비우기</button>')+'</div>':'')+'</section>'},
  history(){const xs=(data.breathSessions||[]).slice().reverse();return '<section class="panel breath-history" id="breath-history"><h2>보컬 · 스— 호흡 확인 기록</h2><p class="muted">짧게 확인한 자기 관찰 기록이에요. 점수나 성공·실패를 매기지 않아요.</p>'+(xs.length?xs.slice(0,breathHistoryLimit).map(s=>'<details><summary>'+escapeHTML(s.date)+' · '+s.attempts.length+'회 관찰</summary>'+s.attempts.map((a,i)=>this.result(a,i+1)).join('')+'<button type="button" data-breath-repeat="'+escapeHTML(s.id)+'">마지막 설정 '+s.attempts.at(-1).seconds+'초로 다시 준비</button><p class="muted">타이머는 직접 시작해요. 작성 중인 임시 관찰이 있으면 그 내용을 먼저 열어요.</p></details>').join(''):'<p class="empty">스— 호흡 확인 결과를 저장하면 여기에 나타나요.</p>')+(xs.length>breathHistoryLimit?'<button type="button" id="breath-history-more">이전 호흡 기록 더 보기</button>':'')+'</section>'}
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)BreathCheck.interrupt('hidden')});
-window.addEventListener('pagehide',()=>BreathCheck.interrupt('pagehide',false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){BreathCheck.interrupt('hidden');HissPractice.interrupt('hidden')}});
+window.addEventListener('pagehide',()=>{BreathCheck.interrupt('pagehide',false);HissPractice.interrupt('pagehide',false)});
+
