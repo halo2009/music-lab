@@ -4,11 +4,11 @@ const assert=require('node:assert/strict');
 const source=readFileSync('app.js','utf8');
 assert.equal(/name="id"/.test(readFileSync('index.html','utf8')),false,'task field must not shadow form.id');
 new vm.Script(source);new vm.Script(readFileSync('sw.js','utf8'));
-function setup(raw){
+function setup(raw,failBackup=false){
  const disk=new Map();if(raw!==undefined)disk.set('musiclab.data',raw);
  const elements=new Map(),events={};const el=()=>({textContent:'',innerHTML:'',style:{},dataset:{},open:false,hidden:true,value:'',id:'',reportValidity(){return true},scrollIntoView(){},addEventListener(){},reset(){},focus(){},close(){this.open=false},showModal(){this.open=true}});
- const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
- vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-practice.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(readFileSync('practice-session.js','utf8'),c);vm.runInContext(readFileSync('breath-check.js','utf8'),c);vm.runInContext(readFileSync('hiss-analysis.js','utf8'),c);vm.runInContext(readFileSync('hiss-microphone.js','utf8'),c);vm.runInContext(readFileSync('hiss-practice.js','utf8'),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
+ const c={FormData:class{constructor(form){this.fields=form.fields||{}}get(name){return this.fields[name]??null}},Date,JSON,Number,String,Array,Object,Math,Error,Map,Set,RegExp,Promise,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=> 'generated-id'},location:{hash:'#home'},navigator:{onLine:true},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>{if(failBackup&&k==='musiclab.before-hiss-removal-0.30.1')throw Error('backup quota');disk.set(k,v)}},document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[el(),el()],addEventListener(name,callback){events[name]=callback}},window:{addEventListener(){}},confirm:()=>true};
+ vm.createContext(c);vm.runInContext(readFileSync("chord-library.js","utf8"),c);vm.runInContext(readFileSync("fretboard.js","utf8"),c);vm.runInContext(readFileSync("vocal-practice.js","utf8"),c);vm.runInContext(readFileSync("vocal-training.js","utf8"),c);vm.runInContext(readFileSync("vocal-science.js","utf8"),c);vm.runInContext(readFileSync('practice-session.js','utf8'),c);vm.runInContext(readFileSync('breath-check.js','utf8'),c);vm.runInContext(source,c);return {disk,c,elements,events,run:code=>vm.runInContext(code,c)};
 }
 const t=setup();assert.equal(t.run('valid(emptyData())'),true);
 t.run("mutate(d=>{d.tasks.push({id:'legacy-task',title:'기존 연습',detail:'메모'});d.notes.push({id:'legacy-note',song:'곡',text:'피드백',date:'2026-12-24'});d.checks['2026-12-24']=['legacy-task']})");
@@ -229,3 +229,23 @@ assert.equal(accentStorage.run("valid({...data,metroSound:{enabled:true,volume:2
 assert.equal(accentStorage.run("valid({...data,metroSound:{enabled:true,volume:25,accents:[true]}})"),false);
 console.log('Accent storage: optional legacy field and four boolean values validated');
 
+const archived={hissSettings:{strength:'weak',seconds:3,repeats:1,rest:10,auto:false,sameSetup:false},hissDraft:{v:1,id:'archived-draft',active:{checkpointSeconds:1,frames:[{t:.2,rms:.02,peak:.1,clipped:0}]}},hissSessions:[{id:'archived-record',acoustic:{summary:'retained'},body:{note:'old feedback'}}]};
+const beforeRemoval=JSON.stringify({...JSON.parse(old),...archived});
+const removed=setup(beforeRemoval);
+assert.equal(removed.disk.get('musiclab.before-hiss-removal-0.30.1'),beforeRemoval,'exact original gets a separate local snapshot');
+assert.equal(removed.disk.get('musiclab.data'),beforeRemoval,'loading must not rewrite or restart archived analysis');
+assert.equal(removed.run('mutate(d=>{d.bpm=101})'),true);
+for(const [k,v] of Object.entries(archived))assert.deepEqual(JSON.parse(removed.disk.get('musiclab.data'))[k],v,'archive field retained '+k);
+const removedReload=setup(removed.disk.get('musiclab.data'));
+assert.equal(removedReload.run('data.bpm'),101);
+for(const [k,v] of Object.entries(archived))assert.deepEqual(JSON.parse(removedReload.disk.get('musiclab.data'))[k],v);
+removed.disk.set('musiclab.before-hiss-removal-0.30.1','first-snapshot');
+assert.equal(removed.run('commit(JSON.parse('+JSON.stringify(beforeRemoval)+'),{recover:true})'),true);
+assert.equal(removed.disk.get('musiclab.before-hiss-removal-0.30.1'),'first-snapshot','regular commits never overwrite removal backup');
+assert.equal(removed.run('vocal().includes("히싱 분석")'),false);
+assert.equal(removed.run('records().includes("호흡 기능 변경 전 백업 내보내기")'),true);
+for(const file of ['index.html','app.js','breath-check.js','sw.js','metronome.js'])assert.equal(/HissPractice|HissMicrophone|hiss-(?:microphone|practice|worklet|analysis)\\.js|getUserMedia/.test(readFileSync(file,'utf8')),false,file+' no microphone feature');
+console.log('Hissing removal: exact pre-change snapshot, archived fields/reload/mutations, old no-mic practice and no microphone dependencies passed.');
+
+
+const snapshotFailure=setup(beforeRemoval,true);assert.equal(snapshotFailure.disk.get("musiclab.data"),beforeRemoval);assert.equal(snapshotFailure.run("loadError"),false);assert.equal(snapshotFailure.run("records().includes('별도 사본을 만들지 못했어요')"),true);
